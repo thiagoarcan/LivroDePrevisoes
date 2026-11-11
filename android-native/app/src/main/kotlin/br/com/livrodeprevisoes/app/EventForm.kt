@@ -103,12 +103,24 @@ fun MainActivity.eventForm(initial: JSONObject) {
     label(content, "02  Atividade e prazo", 18f, true)
     val now = LocalDateTime.now().plusMinutes(30)
     val date = input(dateCell ?: content, "Data * (AAAA-MM-DD)", initial.optString("scheduledDate", now.toLocalDate().toString()))
-    button(dateCell ?: content, "Selecionar data") {
+    date.apply {
+        keyListener = null
+        isCursorVisible = false
+        isFocusable = true
+        contentDescription = "Selecionar data"
+    }
+    date.setOnClickListener {
         val parsed = runCatching { LocalDate.parse(date.text.toString()) }.getOrDefault(now.toLocalDate())
         DatePickerDialog(this, { _, year, month, day -> date.setText(LocalDate.of(year, month + 1, day).toString()) }, parsed.year, parsed.monthValue - 1, parsed.dayOfMonth).show()
     }
     val time = input(timeCell ?: content, "Horário * (HH:mm)", initial.optString("scheduledTime", now.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))))
-    button(timeCell ?: content, "Selecionar horário") {
+    time.apply {
+        keyListener = null
+        isCursorVisible = false
+        isFocusable = true
+        contentDescription = "Selecionar horário"
+    }
+    time.setOnClickListener {
         val parsed = runCatching { LocalTime.parse(time.text.toString()) }.getOrDefault(now.toLocalTime())
         TimePickerDialog(this, { _, hour, minute -> time.setText(String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute)) }, parsed.hour, parsed.minute, true).show()
     }
