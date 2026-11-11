@@ -3,6 +3,7 @@ package br.com.livrodeprevisoes.app
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.view.View
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import org.json.JSONObject
 import java.time.*
@@ -11,6 +12,16 @@ import java.time.format.DateTimeFormatter
 fun MainActivity.eventForm(initial: JSONObject) {
     val editing = initial.optString("id").isNotBlank()
     heading(page, if (editing) "Editar previsão" else "Nova previsão", "Campos obrigatórios marcados com *. Horários usam o fuso ${ZoneId.systemDefault().id}.")
+    val layoutPreferences = getSharedPreferences("event-form", android.content.Context.MODE_PRIVATE)
+    val tableMode = layoutPreferences.getBoolean("table-layout", false)
+    button(page, if (tableMode) "Usar formulário" else "Usar tabela") {
+        val current = draftReader?.invoke()
+        val baseline = draftBaseline
+        layoutPreferences.edit().putBoolean("table-layout", !tableMode).apply()
+        draft = current
+        render()
+        draftBaseline = baseline
+    }
     val hierarchyBox = card(page)
     label(hierarchyBox, "01  Contexto operacional", 18f, true)
     val selectors = column(hierarchyBox)
@@ -20,47 +31,85 @@ fun MainActivity.eventForm(initial: JSONObject) {
     var typeId = initial.optString("equipmentTypeId").takeUnless { it == "null" }.orEmpty()
     var tagId = initial.optString("tagId").takeUnless { it == "null" }.orEmpty()
     fun original(field: String) = if (editing) setOf(initial.optString(field)) else emptySet()
+    val consoleOptions = options("consoles", original("consoleId"))
+    val console = picker(selectors, "Console *", listOf(Choice("", "Selecione o console")) + consoleOptions, consoleId)
+    val table = if (tableMode) HorizontalScrollView(this).apply {
+        contentDescription = "Tabela de preenchimento da previsão"
+        isFillViewport = true
+        page.addView(this, LinearLayout.LayoutParams(-1, -2))
+    } else null
+    val tableRow = table?.let { scroll ->
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            scroll.addView(this, LinearLayout.LayoutParams(-2, -2))
+        }
+    }
+    fun cell(width: Int): LinearLayout? = tableRow?.let { row ->
+        column(padding = 8).also { row.addView(it, LinearLayout.LayoutParams(dp(width), -2)) }
+    }
+    val contextFields = cell(230) ?: column(selectors)
+    val dateCell = cell(155)
+    val timeCell = cell(130)
+    val descriptionCell = cell(300)
+    val tagFields = cell(185) ?: contextFields
+    val alarmCell = cell(130)
+    val priorityCell = cell(155)
     fun rebuild() {
-        selectors.removeAllViews()
-        val consoleOptions = options("consoles", original("consoleId"))
+        table?.visibility = if (consoleId.isBlank()) View.GONE else View.VISIBLE
+        contextFields.removeAllViews()
+        if (tagFields !== contextFields) tagFields.removeAllViews()
         val pipelineOptions = options("pipelines", original("pipelineId")) { it.optString("consoleId") == consoleId }
         val linkedUos = rows("pipelineOperationalUnits").filter { it.optString("pipelineId") == pipelineId && it.optBoolean("active", true) }.map { it.optString("uoId") }.toSet()
         val uoOptions = options("operationalUnits", original("uoId")) { it.optString("id") in linkedUos }
         val types = options("equipmentTypes", original("equipmentTypeId")) { it.optString("uoId") == uoId }
         val tags = options("equipmentTags", original("tagId")) { it.optString("uoId") == uoId && it.optString("equipmentTypeId") == typeId }
-        val c = picker(selectors, "Console *", listOf(Choice("", "Selecione o console")) + consoleOptions, consoleId)
-        val p = picker(selectors, "Duto *", listOf(Choice("", "Selecione o duto")) + pipelineOptions, pipelineId)
-        val u = picker(selectors, "Unidade operacional *", listOf(Choice("", "Selecione a UO")) + uoOptions, uoId)
-        val t = picker(selectors, "Tipo de equipamento", listOf(Choice("", "Geral da UO")) + types, typeId)
-        val tag = picker(selectors, "TAG", listOf(Choice("", "Sem TAG")) + tags, tagId)
-        c.onChange { if (it != consoleId) { consoleId = it; pipelineId = ""; uoId = ""; typeId = ""; tagId = ""; rebuild() } }
+        val p = picker(contextFields, "Duto *", listOf(Choice("", "Selecione o duto")) + pipelineOptions, pipelineId)
+        val u = picker(contextFields, "Unidade operacional *", listOf(Choice("", "Selecione a UO")) + uoOptions, uoId)
+        val t = picker(contextFields, "Tipo de equipamento", listOf(Choice("", "Geral da UO")) + types, typeId)
+        val tag = picker(tagFields, "TAG", listOf(Choice("", "Sem TAG")) + tags, tagId)
         p.onChange { if (it != pipelineId) { pipelineId = it; uoId = ""; typeId = ""; tagId = ""; rebuild() } }
         u.onChange { if (it != uoId) { uoId = it; typeId = ""; tagId = ""; rebuild() } }
         t.onChange { if (it != typeId) { typeId = it; tagId = ""; rebuild() } }
         tag.onChange { tagId = it }
     }
     rebuild()
+    console.onChange {
+        if (it != consoleId) {
+            consoleId = it
+            pipelineId = ""
+            uoId = ""
+            typeId = ""
+            tagId = ""
+            rebuild()
+        }
+    }
+    if (tableMode) label(hierarchyBox, "Escolha o console e deslize a tabela para acessar as colunas.", 13f, muted = true)
     label(hierarchyBox, "Não encontrou um item? Salve seus cadastros antes de iniciar esta previsão. Dutos precisam de ao menos duas UOs vinculadas.", 12f, muted = true)
     val content = card(page)
     label(content, "02  Atividade e prazo", 18f, true)
     val now = LocalDateTime.now().plusMinutes(30)
-    val date = input(content, "Data * (AAAA-MM-DD)", initial.optString("scheduledDate", now.toLocalDate().toString()))
-    button(content, "Selecionar data") {
+    val date = input(dateCell ?: content, "Data * (AAAA-MM-DD)", initial.optString("scheduledDate", now.toLocalDate().toString()))
+    button(dateCell ?: content, "Selecionar data") {
         val parsed = runCatching { LocalDate.parse(date.text.toString()) }.getOrDefault(now.toLocalDate())
         DatePickerDialog(this, { _, year, month, day -> date.setText(LocalDate.of(year, month + 1, day).toString()) }, parsed.year, parsed.monthValue - 1, parsed.dayOfMonth).show()
     }
-    val time = input(content, "Horário * (HH:mm)", initial.optString("scheduledTime", now.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))))
-    button(content, "Selecionar horário") {
+    val time = input(timeCell ?: content, "Horário * (HH:mm)", initial.optString("scheduledTime", now.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))))
+    button(timeCell ?: content, "Selecionar horário") {
         val parsed = runCatching { LocalTime.parse(time.text.toString()) }.getOrDefault(now.toLocalTime())
         TimePickerDialog(this, { _, hour, minute -> time.setText(String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute)) }, parsed.hour, parsed.minute, true).show()
     }
-    val description = input(content, "Descrição da atividade *", initial.optString("description"), multiline = true)
-    val priority = picker(content, "Prioridade", listOf("Baixa", "Normal", "Alta", "Crítica", "Urgente").map { Choice(it, it) }, initial.optString("priority", "Normal"))
+    val description = input(descriptionCell ?: content, "Descrição da atividade *", initial.optString("description"), multiline = true)
+    val priority = picker(priorityCell ?: content, "Prioridade", listOf("Baixa", "Normal", "Alta", "Crítica", "Urgente").map { Choice(it, it) }, initial.optString("priority", "Normal"))
     val notes = input(content, "Notas complementares", initial.optString("notes"), multiline = true)
     val alarmBox = card(page)
     label(alarmBox, "03  Alarme", 18f, true)
     label(alarmBox, "Som e notificações funcionam em segundo plano. Diálogos aparecem com o app aberto.", 13f, muted = true)
     val enabled = toggle(alarmBox, "Habilitar alarme desta previsão", initial.optBoolean("hasAlarm", true))
+    alarmCell?.let {
+        enabled.visibility = View.GONE
+        val alarm = picker(it, "Alarme", listOf(Choice("yes", "Sim"), Choice("no", "Não")), if (enabled.isChecked) "yes" else "no")
+        alarm.onChange { value -> enabled.isChecked = value == "yes" }
+    }
     val default = toggle(alarmBox, "Usar configurações padrão", initial.optBoolean("useDefaultAlarmSettings", true))
     val custom = column(alarmBox)
     val settings = service.settings()
