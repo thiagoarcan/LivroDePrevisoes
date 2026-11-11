@@ -5,6 +5,7 @@ import android.app.TimePickerDialog
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.TextView
 import org.json.JSONObject
 import java.time.*
 import java.time.format.DateTimeFormatter
@@ -41,6 +42,8 @@ fun MainActivity.eventForm(initial: JSONObject) {
     val tableRow = table?.let { scroll ->
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.TOP
+            isBaselineAligned = false
             scroll.addView(this, LinearLayout.LayoutParams(-2, -2))
         }
     }
@@ -48,29 +51,40 @@ fun MainActivity.eventForm(initial: JSONObject) {
         column(padding = 8).also { row.addView(it, LinearLayout.LayoutParams(dp(width), -2)) }
     }
     val contextFields = cell(230) ?: column(selectors)
+    val unitFields = cell(230) ?: contextFields
+    val equipmentFields = cell(230) ?: contextFields
     val dateCell = cell(155)
     val timeCell = cell(130)
     val descriptionCell = cell(300)
     val tagFields = cell(185) ?: contextFields
     val alarmCell = cell(130)
     val priorityCell = cell(155)
+    fun alignCaption(cell: LinearLayout) {
+        for (index in 0 until cell.childCount) {
+            val caption = cell.getChildAt(index) as? TextView ?: continue
+            if (caption.labelFor == View.NO_ID) continue
+            caption.setSingleLine(true)
+            caption.ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+    }
     fun rebuild() {
         table?.visibility = if (consoleId.isBlank()) View.GONE else View.VISIBLE
-        contextFields.removeAllViews()
-        if (tagFields !== contextFields) tagFields.removeAllViews()
+        val selectorCells = setOf(contextFields, unitFields, equipmentFields, tagFields)
+        selectorCells.forEach { it.removeAllViews() }
         val pipelineOptions = options("pipelines", original("pipelineId")) { it.optString("consoleId") == consoleId }
         val linkedUos = rows("pipelineOperationalUnits").filter { it.optString("pipelineId") == pipelineId && it.optBoolean("active", true) }.map { it.optString("uoId") }.toSet()
         val uoOptions = options("operationalUnits", original("uoId")) { it.optString("id") in linkedUos }
         val types = options("equipmentTypes", original("equipmentTypeId")) { it.optString("uoId") == uoId }
         val tags = options("equipmentTags", original("tagId")) { it.optString("uoId") == uoId && it.optString("equipmentTypeId") == typeId }
         val p = picker(contextFields, "Duto *", listOf(Choice("", "Selecione o duto")) + pipelineOptions, pipelineId)
-        val u = picker(contextFields, "Unidade operacional *", listOf(Choice("", "Selecione a UO")) + uoOptions, uoId)
-        val t = picker(contextFields, "Tipo de equipamento", listOf(Choice("", "Geral da UO")) + types, typeId)
+        val u = picker(unitFields, "Unidade operacional *", listOf(Choice("", "Selecione a UO")) + uoOptions, uoId)
+        val t = picker(equipmentFields, "Tipo de equipamento", listOf(Choice("", "Geral da UO")) + types, typeId)
         val tag = picker(tagFields, "TAG", listOf(Choice("", "Sem TAG")) + tags, tagId)
         p.onChange { if (it != pipelineId) { pipelineId = it; uoId = ""; typeId = ""; tagId = ""; rebuild() } }
         u.onChange { if (it != uoId) { uoId = it; typeId = ""; tagId = ""; rebuild() } }
         t.onChange { if (it != typeId) { typeId = it; tagId = ""; rebuild() } }
         tag.onChange { tagId = it }
+        if (tableMode) selectorCells.forEach(::alignCaption)
     }
     rebuild()
     console.onChange {
@@ -110,6 +124,7 @@ fun MainActivity.eventForm(initial: JSONObject) {
         val alarm = picker(it, "Alarme", listOf(Choice("yes", "Sim"), Choice("no", "Não")), if (enabled.isChecked) "yes" else "no")
         alarm.onChange { value -> enabled.isChecked = value == "yes" }
     }
+    listOfNotNull(dateCell, timeCell, descriptionCell, alarmCell, priorityCell).forEach(::alignCaption)
     val default = toggle(alarmBox, "Usar configurações padrão", initial.optBoolean("useDefaultAlarmSettings", true))
     val custom = column(alarmBox)
     val settings = service.settings()
