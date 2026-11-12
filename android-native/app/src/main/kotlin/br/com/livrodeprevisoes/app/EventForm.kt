@@ -59,10 +59,13 @@ fun MainActivity.eventForm(initial: JSONObject) {
     val tagFields = cell(185) ?: contextFields
     val alarmCell = cell(130)
     val priorityCell = cell(155)
-    fun alignCaption(cell: LinearLayout) {
+    fun sizeTableField(cell: LinearLayout) {
         for (index in 0 until cell.childCount) {
             val caption = cell.getChildAt(index) as? TextView ?: continue
             if (caption.labelFor == View.NO_ID) continue
+            val field = cell.findViewById<View>(caption.labelFor)
+            field.layoutParams = field.layoutParams.apply { height = dp(52) }
+            if (field is android.widget.EditText) field.textSize = 14f
             caption.setSingleLine(true)
             caption.ellipsize = android.text.TextUtils.TruncateAt.END
         }
@@ -76,15 +79,15 @@ fun MainActivity.eventForm(initial: JSONObject) {
         val uoOptions = options("operationalUnits", original("uoId")) { it.optString("id") in linkedUos }
         val types = options("equipmentTypes", original("equipmentTypeId")) { it.optString("uoId") == uoId }
         val tags = options("equipmentTags", original("tagId")) { it.optString("uoId") == uoId && it.optString("equipmentTypeId") == typeId }
-        val p = picker(contextFields, "Duto *", listOf(Choice("", "Selecione o duto")) + pipelineOptions, pipelineId)
-        val u = picker(unitFields, "Unidade operacional *", listOf(Choice("", "Selecione a UO")) + uoOptions, uoId)
-        val t = picker(equipmentFields, "Tipo de equipamento", listOf(Choice("", "Geral da UO")) + types, typeId)
-        val tag = picker(tagFields, "TAG", listOf(Choice("", "Sem TAG")) + tags, tagId)
+        val p = picker(contextFields, "Duto *", listOf(Choice("", "Selecione o duto")) + pipelineOptions, pipelineId, compact = tableMode)
+        val u = picker(unitFields, "Unidade operacional *", listOf(Choice("", "Selecione a UO")) + uoOptions, uoId, compact = tableMode)
+        val t = picker(equipmentFields, "Tipo de equipamento", listOf(Choice("", "Geral da UO")) + types, typeId, compact = tableMode)
+        val tag = picker(tagFields, "TAG", listOf(Choice("", "Sem TAG")) + tags, tagId, compact = tableMode)
         p.onChange { if (it != pipelineId) { pipelineId = it; uoId = ""; typeId = ""; tagId = ""; rebuild() } }
         u.onChange { if (it != uoId) { uoId = it; typeId = ""; tagId = ""; rebuild() } }
         t.onChange { if (it != typeId) { typeId = it; tagId = ""; rebuild() } }
         tag.onChange { tagId = it }
-        if (tableMode) selectorCells.forEach(::alignCaption)
+        if (tableMode) selectorCells.forEach(::sizeTableField)
     }
     rebuild()
     console.onChange {
@@ -124,8 +127,8 @@ fun MainActivity.eventForm(initial: JSONObject) {
         val parsed = runCatching { LocalTime.parse(time.text.toString()) }.getOrDefault(now.toLocalTime())
         TimePickerDialog(this, { _, hour, minute -> time.setText(String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute)) }, parsed.hour, parsed.minute, true).show()
     }
-    val description = input(descriptionCell ?: content, "Descrição da atividade *", initial.optString("description"), multiline = true)
-    val priority = picker(priorityCell ?: content, "Prioridade", listOf("Baixa", "Normal", "Alta", "Crítica", "Urgente").map { Choice(it, it) }, initial.optString("priority", "Normal"))
+    val description = input(descriptionCell ?: content, "Descrição da atividade *", initial.optString("description"), multiline = !tableMode)
+    val priority = picker(priorityCell ?: content, "Prioridade", listOf("Baixa", "Normal", "Alta", "Crítica", "Urgente").map { Choice(it, it) }, initial.optString("priority", "Normal"), compact = tableMode)
     val notes = input(content, "Notas complementares", initial.optString("notes"), multiline = true)
     val alarmBox = card(page)
     label(alarmBox, "03  Alarme", 18f, true)
@@ -133,10 +136,10 @@ fun MainActivity.eventForm(initial: JSONObject) {
     val enabled = toggle(alarmBox, "Habilitar alarme desta previsão", initial.optBoolean("hasAlarm", true))
     alarmCell?.let {
         enabled.visibility = View.GONE
-        val alarm = picker(it, "Alarme", listOf(Choice("yes", "Sim"), Choice("no", "Não")), if (enabled.isChecked) "yes" else "no")
+        val alarm = picker(it, "Alarme", listOf(Choice("yes", "Sim"), Choice("no", "Não")), if (enabled.isChecked) "yes" else "no", compact = tableMode)
         alarm.onChange { value -> enabled.isChecked = value == "yes" }
     }
-    listOfNotNull(dateCell, timeCell, descriptionCell, alarmCell, priorityCell).forEach(::alignCaption)
+    listOfNotNull(dateCell, timeCell, descriptionCell, alarmCell, priorityCell).forEach(::sizeTableField)
     val default = toggle(alarmBox, "Usar configurações padrão", initial.optBoolean("useDefaultAlarmSettings", true))
     val custom = column(alarmBox)
     val settings = service.settings()

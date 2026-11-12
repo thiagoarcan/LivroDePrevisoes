@@ -90,7 +90,7 @@ class Picker(val spinner: Spinner, val options: List<Choice>) {
         override fun onNothingSelected(parent: AdapterView<*>?) {}
     } }
 }
-fun MainActivity.picker(parent: ViewGroup, title: String, options: List<Choice>, selected: String = ""): Picker {
+fun MainActivity.picker(parent: ViewGroup, title: String, options: List<Choice>, selected: String = "", compact: Boolean = false): Picker {
     space(parent, 10); val caption = label(parent, title, 13f, true, true)
     val spinner = Spinner(this).apply {
         id = View.generateViewId(); caption.labelFor = id; contentDescription = title
@@ -98,7 +98,8 @@ fun MainActivity.picker(parent: ViewGroup, title: String, options: List<Choice>,
         val items = if (options.isEmpty()) listOf(Choice("", "Nenhum disponível")) else options
         adapter = object : ArrayAdapter<Choice>(this@picker, android.R.layout.simple_spinner_item, items) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View = super.getView(position, convertView, parent).apply {
-                (this as TextView).setTextColor(palette.text); setPadding(dp(12), dp(10), dp(12), dp(10)); textSize = 16f; setSingleLine(false)
+                (this as TextView).setTextColor(palette.text); setPadding(dp(12), dp(10), dp(12), dp(10)); textSize = if (compact) 14f else 16f; setSingleLine(compact)
+                if (compact) ellipsize = android.text.TextUtils.TruncateAt.END
             }
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View = super.getDropDownView(position, convertView, parent).apply {
                 (this as TextView).setTextColor(palette.text); setBackgroundColor(palette.surface); minHeight = dp(48); setPadding(dp(12), dp(10), dp(12), dp(10)); setSingleLine(false)
