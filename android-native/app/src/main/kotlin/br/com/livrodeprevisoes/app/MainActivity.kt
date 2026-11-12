@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     var listPage = 0
     var listFilters = EventFilters()
     var restoredDraft = false
+    val batchEventIds = mutableListOf<String>()
     var registryCategory = "consoles"
     private var platformBackCallback: android.window.OnBackInvokedCallback? = null
     var initialized = false
@@ -94,6 +95,7 @@ class MainActivity : Activity() {
             registryCategory = savedInstanceState?.getString("registry") ?: "consoles"
             importMode = savedInstanceState?.getString("importMode") ?: "merge"
             exportGate = ExportGate(savedInstanceState?.getString("exportAction"))
+            savedInstanceState?.getStringArrayList("batchEventIds")?.let(batchEventIds::addAll)
             if (savedInstanceState?.getBoolean("hasDraft") == true && draftFile.exists()) { draft = JSONObject(draftFile.readText()); restoredDraft = true }
             alerts = AndroidAlerts(this, service) { refreshAfterMutation() }.also { controller ->
                 controller.onError = { context, error -> runCatching { store.logError(context, error.message ?: error.toString()) } }
@@ -136,6 +138,7 @@ class MainActivity : Activity() {
         // Keep live Android fields/canvas in place; no rotation discards a draft or dialog.
     }
     override fun onSaveInstanceState(out: Bundle) {
+        out.putStringArrayList("batchEventIds", ArrayList(batchEventIds))
         out.putString("screen", screen); out.putString("console", activeConsole); out.putString("detailId", detailId)
         out.putString("query", listQuery); out.putString("priority", listPriority); out.putString("registry", registryCategory)
         out.putInt("listPage", listPage)
@@ -182,6 +185,7 @@ class MainActivity : Activity() {
     }
     fun navigate(target: String, newDraft: JSONObject? = null) {
         val act = {
+            batchEventIds.clear()
             draftReader = null; draftBaseline = null; draft = newDraft; draftFile.delete()
             detailId = null; screen = target; listQuery = ""; listPriority = ""; listPage = 0; listFilters = EventFilters(); restoredDraft = false; render()
         }
