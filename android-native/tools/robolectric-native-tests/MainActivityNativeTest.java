@@ -155,6 +155,34 @@ public class MainActivityNativeTest {
         }
     }
 
+    @Test public void nextTableLineSavesPreviousForecastBeforeOpeningBlankDraft() throws Exception {
+        try (ActivityController<MainActivity> controller = launch()) {
+            MainActivity activity = controller.get();
+            activity.getService().loadDemoData(true);
+            int before = activity.getService().rows("events").size();
+            JSONObject draft = new JSONObject(activity.getService().rows("events").get(0).toString());
+            draft.remove("id");
+            activity.getSharedPreferences("event-form", 0).edit().putBoolean("table-layout", true).apply();
+            activity.navigate("new", draft);
+            input(activity, "Descrição da atividade *").setText("Primeira previsão em sequência");
+            input(activity, "Anotações").setText("Nota registrada em texto");
+            click(activity, "+ Próxima linha");
+            assertEquals(before + 1, activity.getService().rows("events").size());
+            assertEquals("new", activity.getScreen());
+            assertEquals("", input(activity, "Descrição da atividade *").getText().toString());
+            assertEquals("", input(activity, "Anotações").getText().toString());
+            String id = activity.getBatchEventIds().get(0);
+            JSONObject saved = activity.getService().rows("events").stream()
+                .filter(event -> id.equals(event.optString("id"))).findFirst().get();
+            assertEquals("Primeira previsão em sequência", saved.getString("description"));
+            assertEquals("Nota registrada em texto", saved.getString("notes"));
+            input(activity, "Descrição da atividade *").setText("Segunda previsão em sequência");
+            click(activity, "+ Próxima linha");
+            assertEquals(before + 2, activity.getService().rows("events").size());
+            assertEquals(2, activity.getBatchEventIds().size());
+        }
+    }
+
     @Test public void importedDrawingIsUnchangedUntilUserEditsIt() throws Exception {
         try (ActivityController<MainActivity> controller = launch()) {
             MainActivity activity = controller.get();

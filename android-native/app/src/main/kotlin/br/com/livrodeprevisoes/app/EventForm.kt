@@ -157,9 +157,9 @@ fun MainActivity.eventForm(initial: JSONObject) {
     }
     val description = input(descriptionCell ?: content, "Descrição da atividade *", initial.optString("description"), multiline = !tableMode)
     val priority = picker(priorityCell ?: content, "Prioridade", listOf("Baixa", "Normal", "Alta", "Crítica", "Urgente").map { Choice(it, it) }, initial.optString("priority", "Normal"), compact = tableMode)
-    val notes = input(notesCell ?: content, "Anotações", initial.optString("notes"), multiline = !tableMode)
+    val notes = input(notesCell ?: content, if (tableMode) "Anotações" else "Notas complementares", initial.optString("notes"), multiline = !tableMode)
     label(if (tableMode) hierarchyBox else content,
-        "Para escrever à mão, selecione o modo de escrita manual no teclado Android. O texto convertido fica em Anotações.",
+        "Para escrever à mão, selecione o modo de escrita manual no teclado Android. O texto convertido fica no campo de notas.",
         13f, muted = true)
     val alarmBox = card(page)
     label(alarmBox, "03  Alarme", 18f, true)
