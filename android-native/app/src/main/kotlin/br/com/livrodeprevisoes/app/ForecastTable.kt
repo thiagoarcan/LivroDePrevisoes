@@ -23,6 +23,7 @@ fun MainActivity.forecastTable() {
     val header = column(root, 18).apply { setBackgroundColor(palette.primary) }
     label(header, name("consoles", activeConsole), 13f, true).setTextColor(palette.onPrimary)
     label(header, "Registrar previsão", 25f, true).setTextColor(palette.onPrimary)
+    label(header, "Toque no título de uma coluna para ajustar a largura.", 12f).setTextColor(palette.onPrimary)
     val scroll = ScrollView(this)
     root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
     val body = column(padding = 12)
@@ -35,16 +36,53 @@ fun MainActivity.forecastTable() {
     val savedLines = column(sheet)
     sheet.addView(line)
     var changed: () -> Unit = {}
-    fun cell(width: Int) = column(padding = 2).also {
+    val prefs = getSharedPreferences("forecast_column_widths", android.content.Context.MODE_PRIVATE)
+    val keys = listOf("pipeline", "date", "unit", "event", "object", "next", "priority")
+    val titles = listOf("Duto", "Data e hora", "UO", "Evento", "Objeto", "Próximo", "Prioridade")
+    val defaults = listOf(100, 134, 104, 96, 94, 52, 76)
+    val widths = keys.mapIndexed { i, key -> prefs.getInt(key, defaults[i]).coerceIn(48, 360) }.toMutableList()
+    val cells = widths.map { width -> column(padding = 2).also {
         line.addView(it, LinearLayout.LayoutParams(dp(width), -2))
+    } }
+    val pipeCell = cells[0]
+    val dateCell = cells[1]
+    val unitCell = cells[2]
+    val eventCell = cells[3]
+    val objectCell = cells[4]
+    val nextCell = cells[5]
+    val priorityCell = cells[6]
+    fun resize(index: Int, width: Int) {
+        widths[index] = width
+        fun resizeView(view: android.view.View) {
+            view.layoutParams = view.layoutParams.apply { this.width = dp(width) }
+        }
+        resizeView(cells[index])
+        for (i in 0 until savedLines.childCount) {
+            resizeView((savedLines.getChildAt(i) as LinearLayout).getChildAt(index))
+        }
+        prefs.edit().putInt(keys[index], width).apply()
     }
-    val pipeCell = cell(100)
-    val dateCell = cell(134)
-    val unitCell = cell(104)
-    val eventCell = cell(96)
-    val objectCell = cell(94)
-    val nextCell = cell(52)
-    val priorityCell = cell(76)
+    fun chooseWidth(index: Int) {
+        val panel = column(padding = 16)
+        val readout = label(panel, "", 15f)
+        val slider = android.widget.SeekBar(this).apply {
+            max = 312
+            progress = widths[index] - 48
+            contentDescription = "Largura da coluna"
+        }
+        panel.addView(slider, LinearLayout.LayoutParams(-1, dp(48)))
+        fun showWidth() { readout.text = "Largura: ${48 + slider.progress} dp" }
+        showWidth()
+        slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: android.widget.SeekBar, progress: Int, fromUser: Boolean) { showWidth() }
+            override fun onStartTrackingTouch(bar: android.widget.SeekBar) {}
+            override fun onStopTrackingTouch(bar: android.widget.SeekBar) {}
+        })
+        AlertDialog.Builder(this).setTitle("Largura · " + titles[index]).setView(panel)
+            .setPositiveButton("Aplicar") { _, _ -> resize(index, 48 + slider.progress) }
+            .setNeutralButton("Padrão") { _, _ -> resize(index, defaults[index]) }
+            .setNegativeButton("Cancelar", null).show()
+    }
     label(nextCell, "Próximo", 12f, true)
     label(nextCell, "—", 14f)
     fun compact(cell: LinearLayout) {
@@ -55,6 +93,8 @@ fun MainActivity.forecastTable() {
         }
         if (cell.childCount == 1) label(cell, "—", 13f)
         val caption = cell.getChildAt(0) as android.widget.TextView
+        caption.setTextIsSelectable(false)
+        caption.setOnClickListener { chooseWidth(cells.indexOf(cell)) }
         caption.setSingleLine(true)
         caption.textSize = 12f
         caption.gravity = android.view.Gravity.CENTER_VERTICAL
@@ -162,7 +202,7 @@ fun MainActivity.forecastTable() {
             val item = row(savedLines)
             val description = e.optString("description").split(" · ", limit = 2)
             val fields = listOf(name("pipelines", e.optString("pipelineId")), LocalDateTime.parse(e.getString("scheduledDate")+"T"+e.getString("scheduledTime")).format(format), name("operationalUnits", e.optString("uoId")), description.first(), description.getOrElse(1) { "—" }, "—", e.optString("priority"))
-            fields.zip(listOf(100,134,104,96,94,52,76)).forEach { (text, width) ->
+            fields.zip(widths).forEach { (text, width) ->
                 val v = label(item, text, 13f)
                 v.setPadding(dp(5), dp(4), dp(3), dp(4))
                 v.layoutParams = LinearLayout.LayoutParams(dp(width), -2)
