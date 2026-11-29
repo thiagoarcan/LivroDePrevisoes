@@ -828,6 +828,18 @@ SOFTWARE.
   <h2 class="view-heading" id="viewNewEventHeading">
    Nova previsão
   </h2>
+  <details class="card" id="forecastGrid">
+   <summary>Registrar previsão em tabela</summary>
+   <form id="gridForm"><div style="overflow-x:auto"><table>
+   <thead><tr><th>Duto</th><th>Data e hora</th><th>UO</th><th>Evento</th><th>Objeto</th><th>Próximo</th></tr></thead>
+   <tbody><tr><td><select aria-label="Duto" id="gridPipe" required></select></td>
+   <td><input aria-label="Data e hora" type="datetime-local" id="gridDate" required></td>
+   <td><select aria-label="UO" id="gridUnit" required></select></td>
+   <td><select aria-label="Evento" id="gridEvent" required></select></td>
+   <td id="gridObject"></td><td>—</td></tr></tbody></table></div>
+   <button class="btn btn-primary" type="submit">Registrar previsão</button>
+   <span role="status" id="gridStatus"></span></form>
+  </details>
   <div class="card">
    <div class="card-header">
     <div>

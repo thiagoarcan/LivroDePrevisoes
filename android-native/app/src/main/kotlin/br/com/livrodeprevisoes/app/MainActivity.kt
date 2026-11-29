@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     var alerts: AndroidAlerts? = null
     var palette = Palette("dark")
     lateinit var page: LinearLayout
+    private var panelExpanded: Boolean? = null
     var screen = "dashboard"
     var activeConsole = ""
     var draftReader: (() -> JSONObject)? = null
@@ -214,25 +215,35 @@ class MainActivity : Activity() {
         }
         val header = row(root).apply { setPadding(dp(20), dp(12), dp(20), dp(10)) }
         val brand = column().apply { header.addView(this, LinearLayout.LayoutParams(0, -2, 1f)) }
-        label(brand, "LIVRO DE PREVISÕES", 12f, true, true)
-        label(brand, "Operação local", 17f, true)
+        label(brand, "Livro de Previsões", 21f, true)
+        label(brand, name("consoles", activeConsole, "Operação local"), 13f, true, true)
         val offline = TextView(this).apply { text = "● OFFLINE"; textSize = 11f; setTextColor(palette.focus); contentDescription = "Funciona offline" }
         header.addView(offline)
         val work = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; root.addView(this, LinearLayout.LayoutParams(-1, 0, 1f)) }
-        val wide = resources.configuration.screenWidthDp >= 720
-        if (wide) {
-            val navScroll = ScrollView(this).apply { work.addView(this, LinearLayout.LayoutParams(dp(190), -1)) }
-            val nav = column(padding = 12); navScroll.addView(nav)
-            destinations.forEach { (id, name) -> button(nav, if (screen == id) "• $name" else name, screen == id) { navigate(id) } }
+        val wide = resources.configuration.screenWidthDp >= 840
+        val navScroll = ScrollView(this)
+        work.addView(navScroll, LinearLayout.LayoutParams(dp(if (wide) 172 else 135), -1))
+        navScroll.visibility = if (panelExpanded ?: wide) View.VISIBLE else View.GONE
+        val nav = column(padding = 6)
+        navScroll.addView(nav)
+        destinations.forEach { (id, name) -> button(nav, name, screen == id) { navigate(id) } }
+        val togglePanel = Button(this).apply {
+            text = "☰"; contentDescription = "Abrir ou recolher painel lateral"
+            setOnClickListener {
+                panelExpanded = navScroll.visibility != View.VISIBLE
+                navScroll.visibility = if (panelExpanded == true) View.VISIBLE else View.GONE
+            }
         }
+        header.addView(togglePanel, 0, LinearLayout.LayoutParams(dp(48), dp(48)))
         val scroll = ScrollView(this).apply { isFillViewport = true; work.addView(this, LinearLayout.LayoutParams(0, -1, 1f)) }
         val outer = column(padding = if (wide) 28 else 18)
         scroll.addView(outer)
         page = column()
         outer.gravity = Gravity.CENTER_HORIZONTAL
-        outer.addView(page, LinearLayout.LayoutParams(if (wide) dp(900).coerceAtMost(dp(resources.configuration.screenWidthDp - 250)) else -1, -2))
+        outer.addView(page, LinearLayout.LayoutParams(-1, -2))
         when (screen) {
             "dashboard" -> dashboard()
+            "summary" -> forecastSummary()
             "new" -> eventForm(draft ?: JSONObject())
             "pending" -> if (detailId != null) eventDetails(detailId!!) else eventList(false)
             "completed" -> if (detailId != null) eventDetails(detailId!!) else eventList(true)
@@ -245,7 +256,7 @@ class MainActivity : Activity() {
         }
         if (!wide) {
             val bottom = row(root).apply { setPadding(dp(8), dp(6), dp(8), dp(8)); background = shape(palette.surface, 0) }
-            listOf("dashboard" to "Painel", "new" to "Nova", "pending" to "Pendentes", "more" to "Mais").forEach { (id, title) ->
+            listOf("dashboard" to "Painel", "summary" to "Resumo", "new" to "Nova", "pending" to "Pendentes", "more" to "Mais").forEach { (id, title) ->
                 val b = Button(this).apply {
                     text = if (screen == id) "• $title" else title; textSize = 12f; isAllCaps = false; minHeight = dp(52)
                     setPadding(dp(2), dp(6), dp(2), dp(6)); background = shape(if (screen == id) palette.primary else palette.surface, 8)
@@ -275,6 +286,6 @@ class MainActivity : Activity() {
     fun options(storeName: String, includeInactiveIds: Set<String> = emptySet(), predicate: (JSONObject) -> Boolean = { true }): List<Choice> = pickableRecords(rows(storeName), includeInactiveIds).filter(predicate).map { Choice(it.optString("id"), it.optString(if (storeName == "equipmentTags") "tag" else "name") + if (!it.optBoolean("active", true)) " (inativo)" else "") }.sortedBy { it.title }
     fun formatted(iso: String): String = try { DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm").withZone(ZoneId.systemDefault()).format(Instant.parse(iso)) } catch (_: Exception) { iso.ifBlank { "—" } }
     companion object {
-        val destinations = listOf("dashboard" to "Painel", "new" to "Nova previsão", "pending" to "Pendentes", "completed" to "Concluídos", "registry" to "Cadastros", "alerts" to "Alertas", "colors" to "Cores e temas", "backup" to "Backup", "diagnostics" to "Diagnóstico")
+        val destinations = listOf("dashboard" to "Painel", "summary" to "Resumo", "new" to "Nova previsão", "pending" to "Pendentes", "completed" to "Concluídos", "registry" to "Cadastros", "alerts" to "Alertas", "colors" to "Cores e temas", "backup" to "Backup", "diagnostics" to "Diagnóstico")
     }
 }

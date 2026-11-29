@@ -10,6 +10,18 @@ import java.time.format.DateTimeFormatter
 
 fun MainActivity.eventForm(initial: JSONObject) {
     val editing = initial.optString("id").isNotBlank()
+    if (initial.length() == 0) {
+        heading(page, "Nova previsão")
+        val quick = card(page)
+        label(quick, "Registro em tabela", 23f, true)
+        label(quick, name("consoles", activeConsole, "Selecione um console no painel"), 15f, muted = true)
+        button(quick, "Registrar em tabela", true) { forecastTable() }
+        val full = card(page)
+        label(full, "Previsão detalhada", 19f, true)
+        label(full, "Prioridade, alarmes, notas e desenho.", 14f, muted = true)
+        button(full, "Abrir formulário completo") { navigate("new", JSONObject().put("fullForm", true)) }
+        return
+    }
     heading(page, if (editing) "Editar previsão" else "Nova previsão", "Campos obrigatórios marcados com *. Horários usam o fuso ${ZoneId.systemDefault().id}.")
     val hierarchyBox = card(page)
     label(hierarchyBox, "01  Contexto operacional", 18f, true)

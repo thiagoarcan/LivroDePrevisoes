@@ -3999,3 +3999,49 @@ window.addEventListener('DOMContentLoaded', async () => {
 from parts_js_presentation import JS_PRESENTATION
 JS_UI += JS_PRESENTATION
 
+JS_UI += """
+(()=>{
+const el=id=>document.getElementById('grid'+id);
+const grid=document.getElementById('forecastGrid'), pipe=el('Pipe'), unit=el('Unit'), event=el('Event'), object=el('Object');
+const products={'OSCAN 16 II':['NPTQ','CDPQ'],'ORSUL 14':['NPTQ','CDPQ'],'ORSUL 10':['PRBR'],'OSCAN 8':['GLNA','GBOO'],'OSCAN 16 I':['S500'],'OSCAN 22':['PET'],R1:['GLNA','NFTQ','GBOO'],A2:['GLNA','NFTQ','GBOO'],R5:['S500','MGOO'],A6:['S500','MGOO'],R6:['DS10'],A4:['DS10'],RC08:['GLNA'],RC16:['DS10'],OBCL:['GLNA','DS10','S500'],SSPC:['DS10','GLNA','S500'],SSPB:['DS10','GLNA','S500']};
+let data, generation=0, consoleId;
+function options(select,rows){select.replaceChildren(new Option('Selecione',''),...rows.map(([value,label])=>new Option(label,value)));}
+options(event,['Interface','Máx','Mín','Fim','Início','Corte Lógico'].map(x=>[x,x]));
+function linked(){const ids=new Set(data.pipelineOperationalUnits.filter(l=>l.pipelineId===pipe.value).map(l=>l.uoId));return data.operationalUnits.filter(u=>ids.has(u.id));}
+function renderObject(){
+ object.replaceChildren();if(!unit.value||!event.value)return;
+ const kind=event.value;
+ if(['Máx','Mín','Interface'].includes(kind)){
+ const select=document.createElement('select');select.required=true;select.ariaLabel='Objeto';
+ const rows=kind==='Interface'?(products[data.pipelines.find(p=>p.id===pipe.value)?.name.trim().toUpperCase()]||[]).map(x=>[x,x]):data.equipmentTags.filter(t=>t.active&&t.uoId===unit.value&&/^TQ/i.test(t.tag)).map(t=>[t.id,t.tag]);
+ options(select,rows);if(!rows.length)select.options[0].text='Sem opções cadastradas';object.append(select);
+ }else if(kind==='Corte Lógico'){
+ const other=linked().find(u=>u.id!==unit.value&&u.cbi!=null&&String(u.cbi).trim());
+ const input=document.createElement('input');input.ariaLabel='Objeto do corte lógico';
+ if(other){object.append(document.createTextNode(other.cbi+'//'));input.maxLength=4;}else{input.required=true;}
+ object.append(input);
+ }else{object.textContent='—';}
+}
+function renderUnits(){options(unit,linked().filter(u=>u.active).map(u=>[u.id,u.name]));renderObject();}
+async function refresh(){
+ const ticket=++generation;consoleId=App.UI.activeConsoleId;options(pipe,[]);options(unit,[]);object.replaceChildren();
+ const snapshot=await App.DB.snapshot();if(ticket!==generation)return;data=snapshot;
+ options(pipe,data.pipelines.filter(p=>p.active&&p.consoleId===consoleId).map(p=>[p.id,p.name]));renderUnits();
+}
+grid.addEventListener('toggle',()=>{if(grid.open)refresh().catch(e=>el('Status').textContent=e.message);});
+document.addEventListener('change',e=>{if(grid.open&&consoleId!==App.UI.activeConsoleId)refresh().catch(err=>el('Status').textContent=err.message);});
+pipe.onchange=renderUnits;unit.onchange=event.onchange=renderObject;
+el('Form').onsubmit=async e=>{
+ e.preventDefault();const button=e.submitter;if(button.disabled)return;button.disabled=true;
+ try{
+ if(consoleId!==App.UI.activeConsoleId){await refresh();throw Error('Selecione o duto do console ativo.');}
+ const [scheduledDate,scheduledTime]=el('Date').value.split('T');
+ const control=object.querySelector('select,input'),kind=event.value;
+ const tag=['Máx','Mín'].includes(kind)?data.equipmentTags.find(t=>t.id===control?.value):null;
+ const value=tag?.tag??(control?(control.tagName==='INPUT'?object.textContent:'')+control.value:'');
+ await App.Service.saveEvent({consoleId,pipelineId:pipe.value,uoId:unit.value,scheduledDate,scheduledTime,description:[kind,value].filter(Boolean).join(' · '),tagId:tag?.id,equipmentTypeId:tag?.equipmentTypeId});
+ el('Date').value='';el('Status').textContent='Previsão registrada.';await App.UI.refreshPresentationCache();
+ }catch(err){el('Status').textContent=err.message;}finally{button.disabled=false;}
+};
+})();
+"""

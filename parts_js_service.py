@@ -1715,7 +1715,7 @@ JS_SERVICE += r"""
   };
   const uniqueKey=(store,row)=>{
     const key=U.cleanStr(row.name||row.tag);
-    switch(store){case 'consoles':case 'operationalUnits':case 'colorRanges':return key;case 'pipelines':return row.consoleId+'|'+key;case 'equipmentTypes':return row.uoId+'|'+key;case 'equipmentTags':return U.cleanStr(row.tag);case 'pipelineOperationalUnits':return row.pipelineId+'|'+row.uoId;default:return null;}
+    switch(store){case 'consoles':case 'operationalUnits':case 'colorRanges':return key;case 'pipelines':return row.consoleId+'|'+key;case 'equipmentTypes':return row.uoId+'|'+key;case 'equipmentTags':return row.uoId+'|'+U.cleanStr(row.tag);case 'pipelineOperationalUnits':return row.pipelineId+'|'+row.uoId;default:return null;}
   };
   const validateData=(data)=>{
     if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).some(key=>!stores.includes(key)))fail('Coleção desconhecida ou seção de dados inválida.');

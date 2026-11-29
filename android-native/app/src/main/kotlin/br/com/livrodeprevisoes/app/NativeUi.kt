@@ -15,15 +15,15 @@ import android.widget.*
 class Palette(theme: String) {
     val light = theme == "light"
     val industrial = theme == "industrial"
-    val app = Color.parseColor(if (light) "#f0f3ef" else if (industrial) "#000000" else "#101719")
-    val surface = Color.parseColor(if (light) "#ffffff" else if (industrial) "#101010" else "#192326")
-    val text = Color.parseColor(if (light) "#1b3029" else "#f0f5f3")
-    val muted = Color.parseColor(if (light) "#43594f" else "#c0ceca")
-    val primary = Color.parseColor(if (industrial) "#ffdb44" else if (light) "#17664f" else "#1c7460")
+    val app = Color.parseColor(if (light) "#EFF3FA" else if (industrial) "#000000" else "#101828")
+    val surface = Color.parseColor(if (light) "#ffffff" else if (industrial) "#101010" else "#1D2A40")
+    val text = Color.parseColor(if (light) "#132C49" else "#f0f5f3")
+    val muted = Color.parseColor(if (light) "#455976" else "#c0ceca")
+    val primary = Color.parseColor(if (industrial) "#ffdb44" else if (light) "#204F99" else "#235CB5")
     val onPrimary = if (industrial) Color.BLACK else Color.WHITE
-    val border = Color.parseColor(if (light) "#91a79a" else "#657d75")
+    val border = Color.parseColor(if (light) "#9EADC1" else "#506580")
     val danger = Color.parseColor(if (light) "#a92132" else "#ff9ba6")
-    val focus = Color.parseColor(if (industrial) "#ffdb44" else if (light) "#17664f" else "#84d8c2")
+    val focus = Color.parseColor(if (industrial) "#ffdb44" else if (light) "#204F99" else "#A5CBFF")
 }
 
 fun Context.dp(n: Int): Int = (n * resources.displayMetrics.density + .5f).toInt()
@@ -90,7 +90,7 @@ class Picker(val spinner: Spinner, val options: List<Choice>) {
         override fun onNothingSelected(parent: AdapterView<*>?) {}
     } }
 }
-fun MainActivity.picker(parent: ViewGroup, title: String, options: List<Choice>, selected: String = ""): Picker {
+fun MainActivity.picker(parent: ViewGroup, title: String, options: List<Choice>, selected: String = "", compact: Boolean = false): Picker {
     space(parent, 10); val caption = label(parent, title, 13f, true, true)
     val spinner = Spinner(this).apply {
         id = View.generateViewId(); caption.labelFor = id; contentDescription = title
@@ -98,7 +98,7 @@ fun MainActivity.picker(parent: ViewGroup, title: String, options: List<Choice>,
         val items = if (options.isEmpty()) listOf(Choice("", "Nenhum disponível")) else options
         adapter = object : ArrayAdapter<Choice>(this@picker, android.R.layout.simple_spinner_item, items) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View = super.getView(position, convertView, parent).apply {
-                (this as TextView).setTextColor(palette.text); setPadding(dp(12), dp(10), dp(12), dp(10)); textSize = 16f; setSingleLine(false)
+                (this as TextView).setTextColor(palette.text); setPadding(dp(if (compact) 4 else 12), dp(if (compact) 2 else 10), dp(if (compact) 4 else 12), dp(if (compact) 2 else 10)); textSize = if (compact) 13f else 16f; setSingleLine(compact)
             }
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View = super.getDropDownView(position, convertView, parent).apply {
                 (this as TextView).setTextColor(palette.text); setBackgroundColor(palette.surface); minHeight = dp(48); setPadding(dp(12), dp(10), dp(12), dp(10)); setSingleLine(false)

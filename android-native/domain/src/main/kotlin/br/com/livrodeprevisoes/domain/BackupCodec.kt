@@ -268,7 +268,7 @@ object BackupCodec {
             "consoles", "operationalUnits", "colorRanges" -> clean("name")
             "pipelines" -> "${row.opt("consoleId")}|${clean("name")}"
             "equipmentTypes" -> "${row.opt("uoId")}|${clean("name")}"
-            "equipmentTags" -> clean("tag")
+            "equipmentTags" -> "${row.opt("uoId")}|${clean("tag")}"
             "pipelineOperationalUnits" -> "${row.opt("pipelineId")}|${row.opt("uoId")}"
             else -> null
         }

@@ -29,15 +29,17 @@ fun MainActivity.eventStatus(e: JSONObject): Pair<String, Int> {
     return "${range?.optString("name") ?: "Previsto"} · em $minutes min" to color
 }
 fun MainActivity.dashboard() {
-    heading(page, "Painel operacional", "Prazos, próximos eventos e ações do turno.")
+    heading(page, "Painel do turno")
     consoleFilter(page) { render() }
     space(page)
     val pending = pendingEvents()
     val late = pending.count { runCatching { Instant.parse(it.getString("scheduledAt")).isBefore(Instant.now()) }.getOrDefault(false) }
     val alarms = pending.count { it.optString("alarmState") == "triggered" }
     val done = filterEvents(rows("events"), "concluido", activeConsole, "", "", ::hierarchy).size
-    val metrics = row(page)
-    listOf(pending.size to "Pendentes", late to "Atrasados", done to "Concluídos", alarms to "Alarmes").forEach { (count, name) ->
+    val tilesPerRow = if (resources.configuration.screenWidthDp / resources.configuration.fontScale < 520) 2 else 4
+    lateinit var metrics: LinearLayout
+    listOf(pending.size to "Pendentes", late to "Atrasados", done to "Concluídos", alarms to "Alarmes").forEachIndexed { i, (count, name) ->
+        if (i % tilesPerRow == 0) { metrics = row(page); space(page, 6) }
         val box = column(padding = 10).apply { background = shape(); metrics.addView(this, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) }) }
         val countLabel = label(box, count.toString(), 29f, true)
         if (name == "Atrasados") watchClock(countLabel) { countLabel.text = pending.count { deadlineIsLate(it.optString("scheduledAt")) }.toString() }
@@ -51,8 +53,8 @@ fun MainActivity.dashboard() {
     space(page, 20)
     if (pending.isEmpty()) {
         val empty = card(page); label(empty, "Nenhuma previsão pendente", 19f, true)
-        label(empty, "Cadastre a hierarquia operacional e programe sua primeira atividade. Dados de exemplo só são carregados com sua confirmação.", muted = true)
-        button(empty, "Criar previsão", true) { navigate("new") }
+        
+        button(empty, "Registrar previsão", true) { forecastTable() }
         button(empty, "Abrir cadastros") { navigate("registry") }
     } else {
         label(page, "PRÓXIMO EVENTO", 12f, true, true); space(page, 8)
@@ -237,4 +239,17 @@ fun MainActivity.liveStatus(parent: LinearLayout, event: JSONObject) {
             statusLabel.setTextColor(if (luminance > .179) Color.BLACK else Color.WHITE)
         }
     }
+}
+
+fun MainActivity.forecastSummary() {
+    heading(page, "Resumo")
+    consoleFilter(page) { render() }
+    val pending = pendingEvents().sortedBy { Instant.parse(it.getString("scheduledAt")) }
+    val totals = card(page)
+    label(totals, "Previsões pendentes · ${pending.size}", 19f, true)
+    val byPriority = pending.groupingBy { it.optString("priority") }.eachCount()
+    for (level in listOf("Urgente", "Crítica", "Alta", "Normal", "Baixa")) {
+        label(totals, "$level · ${byPriority[level] ?: 0}")
+    }
+    pending.firstOrNull()?.let { label(page, "Primeira previsão por horário", 15f, true); eventCard(page, it, true) }
 }
