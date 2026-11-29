@@ -97,13 +97,25 @@ fun MainActivity.picker(parent: ViewGroup, title: String, options: List<Choice>,
         minimumHeight = dp(52); background = shape(palette.app, 8, true)
         val items = if (options.isEmpty()) listOf(Choice("", "Nenhum disponível")) else options
         adapter = object : ArrayAdapter<Choice>(this@picker, android.R.layout.simple_spinner_item, items) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View = super.getView(position, convertView, parent).apply {
+            private fun compactItem(position: Int, recycled: View?): TextView =
+                (recycled as? TextView ?: TextView(this@picker)).apply {
+                    text = getItem(position)?.title
+                    textSize = 13f
+                    gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                    setSingleLine(true)
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(palette.text)
+                    setPadding(dp(4), dp(2), dp(4), dp(2))
+                    height = dp(34)
+                }
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View = if (compact) compactItem(position, convertView) else super.getView(position, convertView, parent).apply {
                 (this as TextView).setTextColor(palette.text); setPadding(dp(if (compact) 4 else 12), dp(if (compact) 2 else 10), dp(if (compact) 4 else 12), dp(if (compact) 2 else 10)); textSize = if (compact) 13f else 16f; setSingleLine(compact)
             }
-            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View = super.getDropDownView(position, convertView, parent).apply {
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View = if (compact) compactItem(position, convertView).apply { setBackgroundColor(palette.surface) } else super.getDropDownView(position, convertView, parent).apply {
                 (this as TextView).setTextColor(palette.text); setBackgroundColor(palette.surface); minHeight = dp(48); setPadding(dp(12), dp(10), dp(12), dp(10)); setSingleLine(false)
             }
         }.also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        if (compact) addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ -> dropDownWidth = right - left }
         setSelection(options.indexOfFirst { it.id == selected }.coerceAtLeast(0))
         parent.addView(this, ViewGroup.LayoutParams(-1, -2))
     }
