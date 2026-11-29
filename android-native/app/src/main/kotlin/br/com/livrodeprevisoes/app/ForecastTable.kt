@@ -27,7 +27,7 @@ fun MainActivity.forecastTable() {
     root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
     val body = column(padding = 12)
     scroll.addView(body)
-    val horizontal = android.widget.HorizontalScrollView(this).apply { isFillViewport = true }
+    val horizontal = android.widget.HorizontalScrollView(this)
     body.addView(horizontal)
     val line = LinearLayout(this).apply { isBaselineAligned = false; gravity = android.view.Gravity.TOP; background = shape(palette.surface, 6) }
     val sheet = column()
@@ -35,16 +35,16 @@ fun MainActivity.forecastTable() {
     val savedLines = column(sheet)
     sheet.addView(line)
     var changed: () -> Unit = {}
-    fun cell(width: Int) = column(padding = 3).also {
-        line.addView(it, LinearLayout.LayoutParams(dp(width), -2, width.toFloat()))
+    fun cell(width: Int) = column(padding = 2).also {
+        line.addView(it, LinearLayout.LayoutParams(dp(width), -2))
     }
-    val pipeCell = cell(124)
-    val dateCell = cell(140)
-    val unitCell = cell(111)
-    val eventCell = cell(112)
-    val objectCell = cell(126)
-    val priorityCell = cell(90)
-    val nextCell = cell(64)
+    val pipeCell = cell(100)
+    val dateCell = cell(134)
+    val unitCell = cell(104)
+    val eventCell = cell(96)
+    val objectCell = cell(94)
+    val nextCell = cell(52)
+    val priorityCell = cell(76)
     label(nextCell, "Próximo", 12f, true)
     label(nextCell, "—", 14f)
     fun compact(cell: LinearLayout) {
@@ -58,9 +58,9 @@ fun MainActivity.forecastTable() {
         caption.setSingleLine(true)
         caption.textSize = 12f
         caption.gravity = android.view.Gravity.CENTER_VERTICAL
-        caption.layoutParams = LinearLayout.LayoutParams(-1, dp(24))
+        caption.layoutParams = LinearLayout.LayoutParams(-1, dp(22))
         val value = cell.getChildAt(1)
-        value.layoutParams = LinearLayout.LayoutParams(-1, dp(38))
+        value.layoutParams = LinearLayout.LayoutParams(-1, dp(34))
         value.minimumHeight = 0
         value.background = shape(palette.app, 6, true)
         if (value is android.widget.TextView) {
@@ -161,11 +161,11 @@ fun MainActivity.forecastTable() {
         pending.sortedBy { java.time.Instant.parse(it.getString("scheduledAt")) }.forEach { e ->
             val item = row(savedLines)
             val description = e.optString("description").split(" · ", limit = 2)
-            val fields = listOf(name("pipelines", e.optString("pipelineId")), LocalDateTime.parse(e.getString("scheduledDate")+"T"+e.getString("scheduledTime")).format(format), name("operationalUnits", e.optString("uoId")), description.first(), description.getOrElse(1) { "—" }, e.optString("priority"), "—")
-            fields.zip(listOf(124,140,111,112,126,90,64)).forEach { (text, width) ->
+            val fields = listOf(name("pipelines", e.optString("pipelineId")), LocalDateTime.parse(e.getString("scheduledDate")+"T"+e.getString("scheduledTime")).format(format), name("operationalUnits", e.optString("uoId")), description.first(), description.getOrElse(1) { "—" }, "—", e.optString("priority"))
+            fields.zip(listOf(100,134,104,96,94,52,76)).forEach { (text, width) ->
                 val v = label(item, text, 13f)
                 v.setPadding(dp(5), dp(4), dp(3), dp(4))
-                v.layoutParams = LinearLayout.LayoutParams(dp(width), -2, width.toFloat())
+                v.layoutParams = LinearLayout.LayoutParams(dp(width), -2)
             }
         }
     }
