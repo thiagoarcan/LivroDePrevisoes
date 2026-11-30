@@ -231,15 +231,45 @@ class MainActivity : Activity() {
         navScroll.addView(nav)
         destinations.forEach { (id, name) -> button(nav, name, screen == id) { navigate(id) } }
         button(nav,"Mais"){menu()}
-        val togglePanel = Button(this).apply {
-            text = "☰"; contentDescription = "Abrir ou recolher painel lateral"
-            setOnClickListener {
-                panelExpanded = navScroll.visibility != View.VISIBLE
-                navScroll.visibility = if (panelExpanded == true) View.VISIBLE else View.GONE
+        val content = FrameLayout(this)
+        work.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        content.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        val handle = FrameLayout(this).apply {
+            isFocusable = true
+            contentDescription = "Abrir ou recolher painel lateral"
+        }
+        val lip = object : View(this) {
+            val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = dp(2).toFloat()
+                strokeCap = android.graphics.Paint.Cap.ROUND
+                strokeJoin = android.graphics.Paint.Join.ROUND
+            }
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                val direction = if (navScroll.visibility == View.VISIBLE) -1 else 1
+                val x = width * .47f
+                val y = height / 2f
+                val delta = dp(2).toFloat() * direction
+                val arrow = android.graphics.Path().apply {
+                    moveTo(x-delta, y-dp(4)); lineTo(x+delta, y); lineTo(x-delta, y+dp(4))
+                }
+                canvas.drawPath(arrow, stroke)
             }
         }
-        header.addView(togglePanel, 0, LinearLayout.LayoutParams(dp(48), dp(48)))
-        val scroll = ScrollView(this).apply { isFillViewport = true; work.addView(this, LinearLayout.LayoutParams(0, -1, 1f)) }
+        val radius = dp(9).toFloat()
+        lip.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(android.graphics.Color.rgb(32, 104, 191))
+            cornerRadii = floatArrayOf(0f,0f,radius,radius,radius,radius,0f,0f)
+        }
+        handle.addView(lip, FrameLayout.LayoutParams(dp(16),dp(44),Gravity.START or Gravity.CENTER_VERTICAL))
+        content.addView(handle, FrameLayout.LayoutParams(dp(44),dp(52),Gravity.START or Gravity.CENTER_VERTICAL))
+        handle.setOnClickListener {
+            panelExpanded = navScroll.visibility != View.VISIBLE
+            navScroll.visibility = if(panelExpanded == true) View.VISIBLE else View.GONE
+            lip.invalidate()
+        }
         val outer = column(padding = if (wide) 28 else 18)
         scroll.addView(outer)
         page = column()
@@ -267,6 +297,7 @@ class MainActivity : Activity() {
                     val short = b-t < dp(460)
                     bottom.visibility = if (expanded) View.GONE else View.VISIBLE
                     navScroll.visibility = if (panelExpanded ?: expanded) View.VISIBLE else View.GONE
+                    lip.invalidate()
                     val railWidth = dp(if(expanded) 172 else 135)
                     if(navScroll.layoutParams.width != railWidth) navScroll.layoutParams = navScroll.layoutParams.apply { width = railWidth }
                     val pad = dp(if(expanded) 24 else if(short) 8 else 12)
