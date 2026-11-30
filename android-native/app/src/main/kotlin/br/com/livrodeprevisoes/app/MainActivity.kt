@@ -229,7 +229,7 @@ class MainActivity : Activity() {
         val nav = column(padding = 6)
         navScroll.addView(nav)
         destinations.forEach { (id, name) -> button(nav, name, screen == id) { navigate(id) } }
-        if (wide) button(nav,"Mais"){menu()}
+        button(nav,"Mais"){menu()}
         val togglePanel = Button(this).apply {
             text = "☰"; contentDescription = "Abrir ou recolher painel lateral"
             setOnClickListener {
@@ -258,8 +258,21 @@ class MainActivity : Activity() {
             "diagnostics" -> diagnostics()
             else -> dashboard()
         }
-        if (!wide) {
+        run {
             val bottom = row(root).apply { setPadding(dp(8), dp(6), dp(8), dp(8)); background = shape(palette.surface, 0) }
+            root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, oright, ob ->
+                if (r-l != oright-ol || b-t != ob-ot) {
+                    val expanded = r-l >= dp(840)
+                    val short = b-t < dp(460)
+                    bottom.visibility = if (expanded) View.GONE else View.VISIBLE
+                    navScroll.visibility = if (panelExpanded ?: expanded) View.VISIBLE else View.GONE
+                    val railWidth = dp(if(expanded) 172 else 135)
+                    if(navScroll.layoutParams.width != railWidth) navScroll.layoutParams = navScroll.layoutParams.apply { width = railWidth }
+                    val pad = dp(if(expanded) 24 else if(short) 8 else 12)
+                    outer.setPadding(pad,pad,pad,pad)
+                    header.setPadding(dp(12),dp(if(short) 2 else 8),dp(12),dp(if(short) 2 else 8))
+                }
+            }
             listOf("dashboard" to "Painel", "summary" to "Resumo", "new" to "Nova", "pending" to "Pendentes", "more" to "Mais").forEach { (id, title) ->
                 val b = Button(this).apply {
                     text = if (screen == id) "• $title" else title; textSize = 12f; isAllCaps = false; minHeight = dp(52)

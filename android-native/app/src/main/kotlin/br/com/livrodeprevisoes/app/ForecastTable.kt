@@ -22,8 +22,8 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
     val root = column().apply { setBackgroundColor(palette.app) }
     val header = column(root, 18).apply { setBackgroundColor(palette.primary) }
     label(header, name("consoles", activeConsole), 13f, true).setTextColor(palette.onPrimary)
-    label(header, "Registrar previsão", 25f, true).setTextColor(palette.onPrimary)
-    label(header, "Toque no título de uma coluna para ajustar a largura.", 12f).setTextColor(palette.onPrimary)
+    val heading = label(header, "Registrar previsão", 25f, true).apply { setTextColor(palette.onPrimary) }
+    val hint = label(header, "Toque no título de uma coluna para ajustar a largura.", 12f).apply { setTextColor(palette.onPrimary) }
     val scroll = ScrollView(this)
     root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
     val body = column(padding = 12)
@@ -39,21 +39,43 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
     val keys = listOf("pipeline", "date", "unit", "event", "object", "next", "priority")
     val titles = listOf("Duto", "Data e hora", "UO", "Evento", "Objeto", "Próximo", "Prioridade")
     val defaults = listOf(100, 134, 104, 96, 94, 52, 76)
+    val minimums = listOf(88, 126, 84, 88, 78, 52, 68)
+    val maximums = listOf(150, 148, 146, 118, 130, 104, 98)
     val widths = keys.mapIndexed { i, key -> prefs.getInt(key, defaults[i]).coerceIn(48, 360) }.toMutableList()
     val cells = widths.map { width -> column(padding = 2).also {
         line.addView(it, LinearLayout.LayoutParams(dp(width), -2))
     } }
     val dateCell = cells[1]
-    fun resize(index: Int, width: Int) {
-        widths[index] = width
-        fun resizeView(view: android.view.View) {
-            view.layoutParams = view.layoutParams.apply { this.width = dp(width) }
+    fun fitColumns() {
+        if (horizontal.width <= 0) return
+        val density = resources.displayMetrics.density
+        val font = resources.configuration.fontScale.coerceAtLeast(1f)
+        val auto = keys.indices.filterNot { prefs.contains(keys[it]) }
+        val available = horizontal.width / density - keys.indices.filter { prefs.contains(keys[it]) }.sumOf { prefs.getInt(keys[it], defaults[it]) }
+        val minTotal = auto.sumOf { minimums[it] } * font
+        val extra = auto.sumOf { maximums[it] - minimums[it] } * font
+        val fraction = if (extra > 0) ((available-minTotal)/extra).coerceIn(0f,1f) else 0f
+        for (i in keys.indices) {
+            val width = if (i in auto) ((minimums[i]+fraction*(maximums[i]-minimums[i]))*font).toInt()
+                        else prefs.getInt(keys[i], defaults[i]).coerceIn(48,360)
+            if (widths[i] == width) continue
+            widths[i] = width
+            fun adjust(view: android.view.View) { view.layoutParams = view.layoutParams.apply { this.width = dp(width) } }
+            adjust(cells[i])
+            for (r in 0 until savedLines.childCount) adjust((savedLines.getChildAt(r) as LinearLayout).getChildAt(i))
         }
-        resizeView(cells[index])
-        for (i in 0 until savedLines.childCount) {
-            resizeView((savedLines.getChildAt(i) as LinearLayout).getChildAt(index))
+    }
+    horizontal.addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
+        if (r-l != oldR-oldL) horizontal.post { fitColumns() }
+    }
+    root.addOnLayoutChangeListener { _, _, t, _, b, _, oldT, _, oldB ->
+        if (b-t != oldB-oldT) {
+            val short = b-t < dp(450)
+            val pad = dp(if (short) 6 else 14)
+            header.setPadding(dp(14),pad,dp(14),pad)
+            heading.textSize = if(short) 18f else 23f
+            hint.visibility = if(short) android.view.View.GONE else android.view.View.VISIBLE
         }
-        prefs.edit().putInt(keys[index], width).apply()
     }
     fun chooseWidth(index: Int) {
         val panel = column(padding = 16)
@@ -72,8 +94,8 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
             override fun onStopTrackingTouch(bar: android.widget.SeekBar) {}
         })
         AlertDialog.Builder(this).setTitle("Largura · " + titles[index]).setView(panel)
-            .setPositiveButton("Aplicar") { _, _ -> resize(index, 48 + slider.progress) }
-            .setNeutralButton("Padrão") { _, _ -> resize(index, defaults[index]) }
+            .setPositiveButton("Aplicar") { _, _ -> prefs.edit().putInt(keys[index], 48 + slider.progress).apply(); fitColumns() }
+            .setNeutralButton("Padrão") { _, _ -> prefs.edit().remove(keys[index]).apply(); fitColumns() }
             .setNegativeButton("Cancelar", null).show()
     }
     fun compact(cell: LinearLayout) {
