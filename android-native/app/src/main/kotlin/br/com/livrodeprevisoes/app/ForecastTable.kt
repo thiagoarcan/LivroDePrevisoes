@@ -118,6 +118,9 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
         caption.layoutParams = LinearLayout.LayoutParams(-1, dp(22))
         val value = cell.getChildAt(1)
         value.layoutParams = LinearLayout.LayoutParams(-1, dp(34))
+        val col = cells.indexOf(cell)
+        val destination = FieldDestination("forecast.column." + keys[col], "Registrar previsão › " + titles[col])
+        caption.tag = destination; value.tag = destination
         value.minimumHeight = 0
         value.background = shape(palette.app, 6, true)
         if (value is android.widget.TextView) {
