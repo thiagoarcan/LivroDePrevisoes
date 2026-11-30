@@ -80,6 +80,33 @@ class LivroService(
     }
 
     fun saveEvent(input: JSONObject): JSONObject = mutate { data -> copy(saveEventIn(data, input)) }
+    /** Keep the editable row and its operational event in the same snapshot transaction. */
+    fun saveForecastRow(row: JSONObject, complete: JSONObject?): JSONObject = mutate { data ->
+        val settings = data.getJSONArray("settings").getJSONObject(0)
+        val value = settings.getJSONObject("value")
+        val ledger = value.optJSONObject("forecastRows") ?: JSONObject().also { value.put("forecastRows", it) }
+        val id = row.getString("id")
+        val old = ledger.optJSONObject(id)
+        val eventId = old?.optString("eventId").orEmpty()
+        val saved = copy(row)
+        if (eventId.isNotEmpty()) {
+            val previous = find(data, "events", eventId)
+            require(previous.optString("status") == "pendente") { "Previsão já concluída." }
+            if (complete == null) {
+                previous.put("active", false).put("hasAlarm", false)
+                resetAlarm(previous)
+            } else {
+                previous.put("active", true)
+                complete.put("id", eventId)
+            }
+            saved.put("eventId", eventId)
+        }
+        if (complete != null) saved.put("eventId", saveEventIn(data, complete).getString("id"))
+        saved.put("complete", complete != null)
+        ledger.put(id, saved)
+        settings.put("updatedAt", now().toString()).put("version", settings.optInt("version", 0) + 1)
+        copy(saved)
+    }
     fun completeEvent(id: String, note: String = ""): JSONObject = transition(id, "conclusao") { row, data ->
         require(row.getString("status") == "pendente") { "Evento já concluído." }
         row.put("status", "concluido").put("completedAt", now().toString()).put("completedBy", actor(data))

@@ -50,11 +50,13 @@ class MainActivity : Activity() {
     private var renderRows: Map<String, List<JSONObject>> = emptyMap()
     private var renderNames: Map<String, Map<String, String>> = emptyMap()
     fun rows(name: String): List<JSONObject> = renderRows[name].orEmpty()
+    private val fieldNotes by lazy { FieldNotes(this) }
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockViews = linkedMapOf<View, () -> Unit>()
     var mutationRefresh: (() -> Unit)? = null
     private val clockTick = object : Runnable {
         override fun run() {
+            fieldNotes.scan()
             clockViews.values.toList().forEach { update -> runCatching(update) }
             clockHandler.postDelayed(this, 1000L)
         }
@@ -215,7 +217,7 @@ class MainActivity : Activity() {
         }
         val header = row(root).apply { setPadding(dp(20), dp(12), dp(20), dp(10)) }
         val brand = column().apply { header.addView(this, LinearLayout.LayoutParams(0, -2, 1f)) }
-        label(brand, "Livro de Previsões", 21f, true)
+        label(brand, "Livro de Previsões", 21f, true).apply { tag="developer-entry"; setOnLongClickListener { fieldNotes.toggle(); true } }
         label(brand, name("consoles", activeConsole, "Operação local"), 13f, true, true)
         val offline = TextView(this).apply { text = "● OFFLINE"; textSize = 11f; setTextColor(palette.focus); contentDescription = "Funciona offline" }
         header.addView(offline)
@@ -227,6 +229,7 @@ class MainActivity : Activity() {
         val nav = column(padding = 6)
         navScroll.addView(nav)
         destinations.forEach { (id, name) -> button(nav, name, screen == id) { navigate(id) } }
+        if (wide) button(nav,"Mais"){menu()}
         val togglePanel = Button(this).apply {
             text = "☰"; contentDescription = "Abrir ou recolher painel lateral"
             setOnClickListener {
@@ -248,6 +251,7 @@ class MainActivity : Activity() {
             "pending" -> if (detailId != null) eventDetails(detailId!!) else eventList(false)
             "completed" -> if (detailId != null) eventDetails(detailId!!) else eventList(true)
             "registry" -> registry()
+            "rules" -> ruleScreen()
             "alerts" -> alertSettings()
             "colors" -> colorSettings()
             "backup" -> backupScreen()
@@ -286,6 +290,6 @@ class MainActivity : Activity() {
     fun options(storeName: String, includeInactiveIds: Set<String> = emptySet(), predicate: (JSONObject) -> Boolean = { true }): List<Choice> = pickableRecords(rows(storeName), includeInactiveIds).filter(predicate).map { Choice(it.optString("id"), it.optString(if (storeName == "equipmentTags") "tag" else "name") + if (!it.optBoolean("active", true)) " (inativo)" else "") }.sortedBy { it.title }
     fun formatted(iso: String): String = try { DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm").withZone(ZoneId.systemDefault()).format(Instant.parse(iso)) } catch (_: Exception) { iso.ifBlank { "—" } }
     companion object {
-        val destinations = listOf("dashboard" to "Painel", "summary" to "Resumo", "new" to "Nova previsão", "pending" to "Pendentes", "completed" to "Concluídos", "registry" to "Cadastros", "alerts" to "Alertas", "colors" to "Cores e temas", "backup" to "Backup", "diagnostics" to "Diagnóstico")
+        val destinations = listOf("dashboard" to "Painel", "summary" to "Resumo", "new" to "Nova previsão", "pending" to "Pendentes", "completed" to "Concluídos", "rules" to "Regramento", "registry" to "Cadastros", "alerts" to "Alertas", "colors" to "Cores e temas", "backup" to "Backup", "diagnostics" to "Diagnóstico")
     }
 }

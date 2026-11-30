@@ -18,7 +18,7 @@ private val productsByPipe = mapOf(
     "RC16" to "DS10", "OBCL" to "GLNA DS10 S500", "SSPC" to "DS10 GLNA S500", "SSPB" to "DS10 GLNA S500"
 )
 
-fun MainActivity.forecastTable() {
+fun MainActivity.forecastTable(parentForecast: String = "") {
     val root = column().apply { setBackgroundColor(palette.app) }
     val header = column(root, 18).apply { setBackgroundColor(palette.primary) }
     label(header, name("consoles", activeConsole), 13f, true).setTextColor(palette.onPrimary)
@@ -35,7 +35,6 @@ fun MainActivity.forecastTable() {
     horizontal.addView(sheet)
     val savedLines = column(sheet)
     sheet.addView(line)
-    var changed: () -> Unit = {}
     val prefs = getSharedPreferences("forecast_column_widths", android.content.Context.MODE_PRIVATE)
     val keys = listOf("pipeline", "date", "unit", "event", "object", "next", "priority")
     val titles = listOf("Duto", "Data e hora", "UO", "Evento", "Objeto", "Próximo", "Prioridade")
@@ -44,13 +43,7 @@ fun MainActivity.forecastTable() {
     val cells = widths.map { width -> column(padding = 2).also {
         line.addView(it, LinearLayout.LayoutParams(dp(width), -2))
     } }
-    val pipeCell = cells[0]
     val dateCell = cells[1]
-    val unitCell = cells[2]
-    val eventCell = cells[3]
-    val objectCell = cells[4]
-    val nextCell = cells[5]
-    val priorityCell = cells[6]
     fun resize(index: Int, width: Int) {
         widths[index] = width
         fun resizeView(view: android.view.View) {
@@ -83,8 +76,6 @@ fun MainActivity.forecastTable() {
             .setNeutralButton("Padrão") { _, _ -> resize(index, defaults[index]) }
             .setNegativeButton("Cancelar", null).show()
     }
-    label(nextCell, "Próximo", 12f, true)
-    label(nextCell, "—", 14f)
     fun compact(cell: LinearLayout) {
         // Shared form helpers add different spacers and button margins. Table cells
         // use one caption band and one value band regardless of control type.
@@ -111,153 +102,153 @@ fun MainActivity.forecastTable() {
             value.setPadding(dp(5), 0, dp(5), 0)
         }
     }
-    val blank = Choice("", "Selecione")
-    val pipe = picker(pipeCell, "Duto", listOf(blank) + options("pipelines") { it.optString("consoleId") == activeConsole }, compact = true)
-    val levels = listOf("Baixa", "Normal", "Alta", "Crítica", "Urgente")
-    val priority = picker(priorityCell, "Prioridade", levels.map { Choice(it, it) }, "Normal", compact = true)
-    var whenAt = LocalDateTime.now().plusMinutes(30).withSecond(0).withNano(0)
-    val format = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-    label(dateCell, "Data e hora", 14f, true)
-    lateinit var dateButton: android.widget.Button
-    dateButton = button(dateCell, whenAt.format(format)) {
-        DatePickerDialog(this, { _, y, m, d ->
-            TimePickerDialog(this, { _, h, min ->
-                whenAt = LocalDateTime.of(y, m + 1, d, h, min)
-                dateButton.text = whenAt.format(format)
-                dateButton.contentDescription = dateButton.text
-                changed()
-            }, whenAt.hour, whenAt.minute, true).show()
-        }, whenAt.year, whenAt.monthValue - 1, whenAt.dayOfMonth).show()
-    }
-    val kinds = listOf("Interface", "Máx", "Mín", "Fim", "Início", "Corte Lógico")
-    val event = picker(eventCell, "Evento", listOf(blank) + kinds.map { Choice(it, it) }, compact = true)
-    lateinit var unit: Picker
-    var links = emptySet<String>()
-    var objectValue: () -> String = { "" }
-    var tank: Picker? = null
-    fun renderObject() {
-        objectCell.removeAllViews()
-        tank = null
-        objectValue = { "" }
-        if (unit.value.isBlank() || event.value.isBlank()) {
-            label(objectCell, "Objeto", 14f, true)
-            compact(objectCell)
-            return
-        }
-        when (event.value) {
-            "Máx", "Mín" -> {
-                val tags = options("equipmentTags") { it.optString("uoId") == unit.value && it.optString("tag").startsWith("TQ", true) }
-                val selected = picker(objectCell, "Objeto", listOf(blank) + tags, compact = true)
-                selected.onChange { changed() }
-                tank = selected
-                objectValue = { tags.firstOrNull { it.id == selected.value }?.title ?: error("Selecione um TQ da UO.") }
-            }
-            "Interface" -> {
-                val name = pipe.options.first { it.id == pipe.value }.title.trim().uppercase()
-                val products = productsByPipe[name]?.split(" ").orEmpty()
-                val selected = picker(objectCell, "Objeto", listOf(blank) + products.map { Choice(it, it) }, compact = true)
-                selected.onChange { changed() }
-                objectValue = { selected.value.ifBlank { error("Selecione um produto do duto.") } }
-            }
-            "Corte Lógico" -> {
-                val cbis = rows("operationalUnits").filter { it.optString("id") in links && it.optString("id") != unit.value && !it.isNull("cbi") }
-                    .map { it.optString("cbi").trim() }.filter { it.isNotEmpty() }.distinct()
-                val prefix = cbis.singleOrNull()?.plus("//").orEmpty()
-                val field = input(objectCell, if (prefix.isEmpty()) "Objeto" else "Objeto · " + prefix)
-                if (prefix.isNotEmpty()) field.filters = arrayOf(InputFilter.LengthFilter(4))
-                field.addTextChangedListener(object : android.text.TextWatcher {
-                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { changed() }
-                    override fun afterTextChanged(s: android.text.Editable?) {}
-                })
-                objectValue = { (prefix + field.text.toString().trim()).ifBlank { error("Informe o objeto do corte lógico.") } }
-            }
-            else -> label(objectCell, "Objeto", 14f, true)
-        }
-        compact(objectCell)
-    }
-    fun renderUnits() {
-        links = rows("pipelineOperationalUnits").filter { it.optString("pipelineId") == pipe.value && it.optBoolean("active", true) }.map { it.optString("uoId") }.toSet()
-        unitCell.removeAllViews()
-        unit = picker(unitCell, "UO", listOf(blank) + options("operationalUnits") { it.optString("id") in links }, compact = true)
-        compact(unitCell)
-        unit.onChange { renderObject(); changed() }
-        renderObject()
-    }
-    listOf(pipeCell, dateCell, eventCell, priorityCell, nextCell).forEach(::compact)
-    renderUnits()
-    pipe.onChange { renderUnits(); changed() }
-    event.onChange { renderObject(); changed() }
-    priority.onChange { changed() }
+    val rules = forecastRules()
     val dialog = AlertDialog.Builder(this).setView(root).create()
-    val footer = column(root, 12)
-    val status = label(footer, "Linha em preenchimento", 12f, muted = true)
-    var currentId = ""
-    var lastRecord = ""
-    val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    fun refreshLines() {
-        savedLines.removeAllViews()
-        val pending = service.rows("events").filter { it.optBoolean("active", true) && it.optString("status") == "pendente" && it.optString("consoleId") == activeConsole && it.optString("id") != currentId }
-        pending.sortedBy { java.time.Instant.parse(it.getString("scheduledAt")) }.forEach { e ->
-            val item = row(savedLines)
-            val description = e.optString("description").split(" · ", limit = 2)
-            val fields = listOf(name("pipelines", e.optString("pipelineId")), LocalDateTime.parse(e.getString("scheduledDate")+"T"+e.getString("scheduledTime")).format(format), name("operationalUnits", e.optString("uoId")), description.first(), description.getOrElse(1) { "—" }, "—", e.optString("priority"))
-            fields.zip(widths).forEach { (text, width) ->
-                val v = label(item, text, 13f)
-                v.setPadding(dp(5), dp(4), dp(3), dp(4))
-                v.layoutParams = LinearLayout.LayoutParams(dp(width), -2)
+    val status = label(column(root, 8), "", 13f, muted = true)
+    var draft = JSONObject()
+    var selectedParent = parentForecast
+    var redraw: () -> Unit = {}
+    var listRows: () -> Unit = {}
+    fun fresh(parent: String = "") {
+        selectedParent = parent
+        draft = JSONObject().put("id", java.util.UUID.randomUUID().toString()).put("consoleId",activeConsole).put("parent",parent)
+        status.text = if(parent.isBlank()) "Nova previsão" else "Nova subprevisão"
+    }
+    fun v(key:String) = draft.optString(key)
+    fun unitLinks() = rows("pipelineOperationalUnits").filter{it.optString("pipelineId")==v("pipeline")}.map{it.optString("uoId")}.toSet()
+    fun prefix():String {
+        val others=unitLinks()-v("unit")
+        return rows("operationalUnits").filter{it.optString("id") in others && !it.isNull("cbi")}
+            .map{it.optString("cbi")}.filter{it.isNotBlank()}.distinct().singleOrNull()?.plus("//").orEmpty()
+    }
+    fun persist() {
+        val ready = listOf("pipeline","unit","date","event","priority").all{v(it).isNotBlank()} &&
+            (!draft.optBoolean("needObj") || v("object").isNotBlank()) && (!draft.optBoolean("needNext") || v("next").isNotBlank())
+        val record = if(ready) {
+            val date=LocalDateTime.parse(v("date"))
+            JSONObject().put("consoleId",activeConsole).put("pipelineId",v("pipeline")).put("uoId",v("unit"))
+                .put("scheduledDate",date.toLocalDate().toString()).put("scheduledTime",date.format(DateTimeFormatter.ofPattern("HH:mm")))
+                .put("description",listOf(v("eventName"),v("object"),v("next")).filter{it.isNotBlank()}.joinToString(" · "))
+                .put("priority",v("priority")).put("hasAlarm",true).put("useDefaultAlarmSettings",true).also { r->
+                    rows("equipmentTags").find{it.optString("id")==v("tagId")}?.let{r.put("tagId",v("tagId")).put("equipmentTypeId",it.optString("equipmentTypeId"))}
+                }
+        } else null
+        draft=service.saveForecastRow(draft,record)
+        status.text=if(ready)"Previsão salva" else "Linha parcial salva"
+    }
+    val fmt=DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+    fun optionsFor(mode:String):List<Choice> = when(mode){
+        "Produto" -> productsByPipe[name("pipelines",v("pipeline")).trim().uppercase()]?.split(" ").orEmpty().map{Choice(it,it)}
+        "TQ","Outro TQ" -> options("equipmentTags"){it.optString("uoId")==v("unit") && it.optString("tag").startsWith("TQ",true) && (mode!="Outro TQ" || it.optString("id")!=v("tagId"))}
+        else -> emptyList()
+    }
+    fun pickerCell(index:Int, choices:List<Choice>, selected:String, action:(Choice)->Unit) {
+        val items=listOf(Choice("","—"))+choices
+        val c=cells[index]
+        val p=picker(c,titles[index],items,selected,compact=true)
+        p.onChange { id ->
+            if(id!=selected && p.spinner.parent===c && c.indexOfChild(p.spinner)>=0) safe{action(items.first{it.id==id})}
+        }
+    }
+    fun clear(vararg names:String){names.forEach{draft.remove(it)}}
+    fun setObject(choice:Choice) {
+        draft.put("object",choice.title.takeIf{choice.id.isNotBlank()}.orEmpty())
+        draft.put("tagId",if(v("objMode")=="TQ")choice.id else "")
+        if(v("nextId")==choice.id && v("nextMode")=="Outro TQ")clear("next","nextId")
+    }
+    fun automaticObject(){
+        if(v("objMode")=="Produto" && draft.optBoolean("autoProduct")) optionsFor("Produto").singleOrNull()?.let(::setObject)
+        if(v("objMode")=="CBI" && v("unit").isNotEmpty()) draft.put("object",prefix())
+    }
+    fun update(change:()->Unit){change();persist();redraw();listRows()}
+    fun objectCell(index:Int,mode:String,key:String) {
+        val c=cells[index]
+        if(mode.isEmpty() || mode=="Nenhum"){label(c,titles[index],12f,true);return}
+        if(mode=="Texto" || mode=="CBI"){
+            val fixed=if(mode=="CBI" && v("unit").isNotEmpty())prefix() else ""
+            val field=input(c,titles[index],v(key).ifEmpty{fixed})
+            if(fixed.isNotEmpty())field.filters=arrayOf(android.text.InputFilter{_,_,_,_,start,_->if(start<fixed.length) "" else null},InputFilter.LengthFilter(fixed.length+4))
+            field.addTextChangedListener(object:android.text.TextWatcher{
+                override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+                override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){}
+                override fun afterTextChanged(s:android.text.Editable?){
+                    if(field.parent!==c)return
+                    val raw=s.toString()
+                    if(fixed.isNotEmpty() && !raw.startsWith(fixed)){
+                        val filters=field.filters;field.filters=emptyArray();field.setText(fixed+raw.substringAfter("//","").take(4));field.filters=filters;field.setSelection(field.length());return
+                    }
+                    if(raw!=v(key))safe{draft.put(key,raw);persist();listRows()}
+                }
+            })
+        }else{
+            val choices=optionsFor(mode)+(if(key=="next")v("endings").split(",").map{it.trim()}.filter{it.isNotEmpty()}.map{Choice(it,it)} else emptyList())
+            pickerCell(index,choices,if(key=="next")v("nextId") else if(mode=="TQ")v("tagId") else v(key)){ choice ->
+                update{if(key=="object")setObject(choice) else {draft.put("nextId",choice.id);draft.put(key,choice.title.takeIf{choice.id.isNotBlank()}.orEmpty())}}
             }
         }
     }
-    fun record(): JSONObject {
-        require(pipe.value.isNotEmpty() && unit.value.isNotEmpty() && event.value.isNotEmpty()) { "Selecione duto, UO e evento." }
-        val obj = objectValue()
-        val record = JSONObject().put("consoleId", activeConsole).put("pipelineId", pipe.value).put("uoId", unit.value)
-            .put("scheduledDate", whenAt.toLocalDate().toString()).put("scheduledTime", whenAt.format(DateTimeFormatter.ofPattern("HH:mm")))
-            .put("description", listOf(event.value, obj).filter { it.isNotBlank() }.joinToString(" · ")).put("priority", priority.value).put("hasAlarm", true).put("useDefaultAlarmSettings", true)
-        tank?.let { selected ->
-            val tag = rows("equipmentTags").first { it.optString("id") == selected.value }
-            record.put("tagId", selected.value).put("equipmentTypeId", tag.getString("equipmentTypeId"))
+    redraw={
+        cells.forEach{it.removeAllViews()}
+        pickerCell(0,options("pipelines"){it.optString("consoleId")==activeConsole},v("pipeline")){update{draft.put("pipeline",it.id);clear("unit","object","next","tagId","nextId");automaticObject()}}
+        label(dateCell,titles[1],12f,true)
+        val date=v("date").takeIf{it.isNotBlank()}?.let(LocalDateTime::parse)
+        button(dateCell,date?.format(fmt)?:"—"){
+            val base=date?:LocalDateTime.now()
+            DatePickerDialog(this,{_,y,m,d->TimePickerDialog(this,{_,h,min->update{draft.put("date",LocalDateTime.of(y,m+1,d,h,min).toString())}},base.hour,base.minute,true).show()},base.year,base.monthValue-1,base.dayOfMonth).show()
         }
-        return record
+        pickerCell(2,options("operationalUnits"){it.optString("id") in unitLinks()},v("unit")){update{draft.put("unit",it.id);clear("object","tagId","next","nextId");automaticObject()}}
+        val kinds=rules.map{Choice(it.id,it.name)}.toMutableList()
+        if(v("event").isNotBlank() && kinds.none{it.id==v("event")})kinds.add(Choice(v("event"),v("eventName")))
+        pickerCell(3,kinds,v("event")){choice->update{
+            val rule=rules.find{it.id==choice.id}
+            clear("object","next","tagId","nextId")
+            draft.put("event",choice.id).put("eventName",rule?.name.orEmpty()).put("objMode",rule?.obj.orEmpty()).put("nextMode",rule?.next.orEmpty())
+                .put("needObj",rule?.requireObj?:false).put("needNext",rule?.requireNext?:false).put("autoProduct",rule?.autoProduct?:false).put("endings",rule?.endings.orEmpty())
+            automaticObject()
+        }}
+        objectCell(4,v("objMode"),"object")
+        objectCell(5,v("nextMode"),"next")
+        pickerCell(6,listOf("Baixa","Normal","Alta","Crítica","Urgente").map{Choice(it,it)},v("priority")){update{draft.put("priority",it.id)}}
+        cells.forEach(::compact)
     }
-    fun save(checked: Boolean): Boolean {
-        val row = try { record() } catch (e: IllegalStateException) {
-            status.text = e.message; return false
-        } catch (e: IllegalArgumentException) {
-            status.text = if (checked) e.message else "Linha em preenchimento"; return false
+    fun ledger():List<JSONObject>{
+        val all=service.settings().optJSONObject("forecastRows")?:JSONObject()
+        return all.keys().asSequence().map{all.getJSONObject(it)}.filter{it.optString("consoleId")==activeConsole}.toList()
+    }
+    listRows={
+        savedLines.removeAllViews()
+        val drafts=ledger()
+        val linked=drafts.map{it.optString("eventId")}.toSet()
+        val pending=service.rows("events").filter{it.optBoolean("active",true)&&it.optString("status")=="pendente"&&it.optString("consoleId")==activeConsole}
+        val active=pending.map{it.getString("id")}.toSet()
+        val all=drafts.filter{!it.optBoolean("complete") || it.optString("eventId") in active}.toMutableList()
+        pending.filter{it.getString("id") !in linked}.forEach{e->
+            all.add(JSONObject().put("legacy",true).put("id",e.getString("id")).put("pipeline",e.optString("pipelineId")).put("unit",e.optString("uoId"))
+                .put("eventName",e.optString("description")).put("date",e.optString("scheduledDate")+"T"+e.optString("scheduledTime")).put("priority",e.optString("priority")))
         }
-        val signature = row.toString()
-        if (signature != lastRecord) {
-            if (currentId.isNotBlank()) row.put("id", currentId)
-            currentId = service.saveEvent(row).getString("id")
-            lastRecord = signature
-        }
-        status.text = "Linha salva"
-        return true
-    }
-    val autosave = Runnable { safe { save(false) } }
-    changed = { handler.removeCallbacks(autosave); handler.postDelayed(autosave, 450) }
-    refreshLines()
-    button(body, "+ Inserir registro", true) {
-        handler.removeCallbacks(autosave)
-        if (save(true)) {
-            currentId = ""; lastRecord = ""
-            event.spinner.setSelection(0)
-            renderObject()
-            refreshLines()
-            status.text = "Nova linha · escolha o evento"
-            event.spinner.requestFocus()
+        val sorted=all.sortedWith(compareBy<JSONObject>{it.optString("date").ifBlank{"9999"}}.thenBy{it.optString("id")})
+        sorted.forEachIndexed{index,r->
+            val id=r.getString("id")
+            val item=row(savedLines)
+            val values=listOf("${index+1}. "+name("pipelines",r.optString("pipeline")),r.optString("date").takeIf{it.isNotBlank()}?.let{LocalDateTime.parse(it).format(fmt)}?:"—",name("operationalUnits",r.optString("unit")),r.optString("eventName"),r.optString("object"),r.optString("next"),r.optString("priority"))
+            values.zip(widths).forEach{(value,width)->val text=label(item,value.ifBlank{"—"},13f)
+                text.setTextIsSelectable(false);text.setPadding(dp(4),dp(6),dp(4),dp(6));text.layoutParams=LinearLayout.LayoutParams(dp(width),-2)
+                text.setOnClickListener{
+                    val parent=r.optString("parent")
+                    val parentNumber=sorted.indexOfFirst{it.optString("id")==parent}+1
+                    val choices=if(r.optBoolean("legacy"))arrayOf("Criar subprevisão") else arrayOf("Continuar preenchimento","Criar subprevisão")
+                    AlertDialog.Builder(this).setTitle("Previsão ${index+1}"+if(parentNumber>0)" · vinculada à nº $parentNumber" else "").setItems(choices){_,which->
+                        if(choices[which]=="Criar subprevisão")fresh(id) else {draft=JSONObject(r.toString());status.text="Editando previsão ${index+1}"}
+                        redraw()
+                    }.show()
+                }
+            }
         }
     }
-    button(footer, "Concluir") {
-        handler.removeCallbacks(autosave)
-        if (event.value.isBlank() || save(true)) dialog.dismiss()
-    }
-    dialog.setOnDismissListener {
-        handler.removeCallbacks(autosave)
-        safe { save(false); render() }
-    }
+    fresh(selectedParent);redraw();listRows()
+    button(body,"+ Inserir registro",true){fresh();redraw();listRows()}
+    button(root,"Concluir"){dialog.dismiss()}
+    dialog.setOnDismissListener{safe{render()}}
     dialog.show()
-    dialog.window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+    dialog.window?.setLayout(-1,-1)
 }

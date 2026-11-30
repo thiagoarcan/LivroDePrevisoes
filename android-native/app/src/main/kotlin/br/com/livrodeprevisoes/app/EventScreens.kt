@@ -155,6 +155,12 @@ fun MainActivity.eventList(completed: Boolean) {
 fun MainActivity.eventDetails(id: String) {
     val e = rows("events").firstOrNull { it.optString("id") == id } ?: return
     heading(page, "Detalhes da previsão", hierarchy(e))
+    button(page,"Criar subprevisão") {
+        val entries=service.settings().optJSONObject("forecastRows") ?: JSONObject()
+        val parent=entries.keys().asSequence().firstOrNull{entries.getJSONObject(it).optString("eventId")==id} ?: id
+        activeConsole=e.getString("consoleId")
+        forecastTable(parent)
+    }
     val box = card(page)
     liveStatus(box, e)
     label(box, e.optString("description"), 22f, true)
@@ -244,12 +250,16 @@ fun MainActivity.liveStatus(parent: LinearLayout, event: JSONObject) {
 fun MainActivity.forecastSummary() {
     heading(page, "Resumo")
     consoleFilter(page) { render() }
-    val pending = pendingEvents().sortedBy { Instant.parse(it.getString("scheduledAt")) }
-    val totals = card(page)
-    label(totals, "Previsões pendentes · ${pending.size}", 19f, true)
-    val byPriority = pending.groupingBy { it.optString("priority") }.eachCount()
-    for (level in listOf("Urgente", "Crítica", "Alta", "Normal", "Baixa")) {
-        label(totals, "$level · ${byPriority[level] ?: 0}")
+    val events = rows("events").filter { it.optBoolean("active",true) && (activeConsole.isBlank() || it.optString("consoleId")==activeConsole) }
+    val overview = card(page)
+    label(overview,"Balanço por duto",20f,true)
+    label(overview,"Pendentes e concluídas por duto do console.",14f,muted=true)
+    if(events.isEmpty())label(overview,"Sem previsões completas neste console.")
+    events.groupBy{it.optString("pipelineId")}.toList().sortedByDescending{it.second.size}.forEach{(pipe,group)->
+        val closed=group.count{it.optString("status")=="concluido"}
+        label(overview,name("pipelines",pipe),16f,true)
+        label(overview,"${group.size-closed} pendentes  ·  $closed concluídas")
     }
-    pending.firstOrNull()?.let { label(page, "Primeira previsão por horário", 15f, true); eventCard(page, it, true) }
+    val totals=card(page);label(totals,"Distribuição por prioridade",18f,true)
+    events.groupingBy{it.optString("priority")}.eachCount().forEach{(priority,n)->label(totals,"$priority · $n")}
 }
