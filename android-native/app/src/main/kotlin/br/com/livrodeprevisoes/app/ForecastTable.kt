@@ -135,11 +135,6 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
     var selectedParent = parentForecast
     var redraw: () -> Unit = {}
     var listRows: () -> Unit = {}
-    fun fresh(parent: String = "") {
-        selectedParent = parent
-        draft = JSONObject().put("id", java.util.UUID.randomUUID().toString()).put("consoleId",activeConsole).put("parent",parent)
-        status.text = if(parent.isBlank()) "Nova previsão" else "Nova subprevisão"
-    }
     fun v(key:String) = draft.optString(key)
     fun unitLinks() = rows("pipelineOperationalUnits").filter{it.optString("pipelineId")==v("pipeline")}.map{it.optString("uoId")}.toSet()
     fun prefix():String {
@@ -161,6 +156,20 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
         } else null
         draft=service.saveForecastRow(draft,record)
         status.text=if(ready)"Previsão salva" else "Linha parcial salva"
+    }
+    fun fresh(parent: String = "") {
+        selectedParent = parent
+        draft = JSONObject().put("id", java.util.UUID.randomUUID().toString()).put("consoleId",activeConsole).put("parent",parent)
+        heading.text = if(parent.isBlank()) "Registrar previsão" else "Registrar subprevisão"
+        if(parent.isNotBlank()) {
+            val mother = service.settings().optJSONObject("forecastRows")?.optJSONObject(parent)
+            val event = service.rows("events").firstOrNull { it.optString("id") == (mother?.optString("eventId") ?: parent) }
+            require(mother != null || event != null) { "Previsão mãe não encontrada." }
+            draft.put("pipeline", mother?.optString("pipeline") ?: event!!.optString("pipelineId"))
+            draft.put("unit", mother?.optString("unit") ?: event!!.optString("uoId"))
+            persist()
+        }
+        status.text = if(parent.isBlank()) "Nova previsão" else "Nova subprevisão"
     }
     val fmt=DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
     fun optionsFor(mode:String):List<Choice> = when(mode){
@@ -256,7 +265,9 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
         sorted.forEachIndexed{index,r->
             val id=r.getString("id")
             val item=row(savedLines)
-            val values=listOf("${index+1}. "+name("pipelines",r.optString("pipeline")),r.optString("date").takeIf{it.isNotBlank()}?.let{LocalDateTime.parse(it).format(fmt)}?:"—",name("operationalUnits",r.optString("unit")),r.optString("eventName"),r.optString("object"),r.optString("next"),r.optString("priority"))
+            val motherNumber = sorted.indexOfFirst { it.optString("id") == r.optString("parent") } + 1
+            val relation = if(r.optString("parent").isBlank()) "" else if(motherNumber>0) "Subprevisão da nº $motherNumber · " else "Subprevisão · "
+            val values=listOf("${index+1}. "+relation+name("pipelines",r.optString("pipeline")),r.optString("date").takeIf{it.isNotBlank()}?.let{LocalDateTime.parse(it).format(fmt)}?:"—",name("operationalUnits",r.optString("unit")),r.optString("eventName"),r.optString("object"),r.optString("next"),r.optString("priority"))
             values.zip(widths).forEachIndexed{column,(value,width)->val text=label(item,value.ifBlank{"—"},13f)
                 text.setTextIsSelectable(false);text.setPadding(dp(4),dp(6),dp(4),dp(6));text.layoutParams=LinearLayout.LayoutParams(dp(width),-2,(cells[column].layoutParams as LinearLayout.LayoutParams).weight)
                 text.setOnClickListener{
@@ -264,8 +275,8 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
                     val parentNumber=sorted.indexOfFirst{it.optString("id")==parent}+1
                     val choices=if(r.optBoolean("legacy"))arrayOf("Criar subprevisão") else arrayOf("Continuar preenchimento","Criar subprevisão")
                     AlertDialog.Builder(this).setTitle("Previsão ${index+1}"+if(parentNumber>0)" · vinculada à nº $parentNumber" else "").setItems(choices){_,which->
-                        if(choices[which]=="Criar subprevisão")fresh(id) else {draft=JSONObject(r.toString());status.text="Editando previsão ${index+1}"}
-                        redraw()
+                        if(choices[which]=="Criar subprevisão")fresh(id) else {draft=JSONObject(r.toString());heading.text=if(parent.isBlank()) "Editar previsão" else "Editar subprevisão";status.text="Editando previsão ${index+1}"}
+                        redraw();listRows()
                     }.show()
                 }
             }
