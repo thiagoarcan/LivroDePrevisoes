@@ -28,7 +28,7 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
     root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
     val body = column(padding = 12)
     scroll.addView(body)
-    val horizontal = android.widget.HorizontalScrollView(this)
+    val horizontal = android.widget.HorizontalScrollView(this).apply { isFillViewport = true }
     body.addView(horizontal)
     val line = LinearLayout(this).apply { isBaselineAligned = false; gravity = android.view.Gravity.TOP; background = shape(palette.surface, 6) }
     val sheet = column()
@@ -40,6 +40,7 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
     val titles = listOf("Duto", "Data e hora", "UO", "Evento", "Objeto", "Próximo", "Prioridade")
     val defaults = listOf(100, 134, 104, 96, 94, 52, 76)
     val minimums = listOf(88, 126, 84, 88, 78, 52, 68)
+    fun landscape() = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val maximums = listOf(150, 148, 146, 118, 130, 104, 98)
     val widths = keys.mapIndexed { i, key -> prefs.getInt(key, defaults[i]).coerceIn(48, 360) }.toMutableList()
     val cells = widths.map { width -> column(padding = 2).also {
@@ -48,6 +49,8 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
     val dateCell = cells[1]
     fun fitColumns() {
         if (horizontal.width <= 0) return
+        val inset = if (landscape()) 0 else dp(12)
+        if (body.paddingLeft != inset) body.setPadding(inset, body.paddingTop, inset, body.paddingBottom)
         val density = resources.displayMetrics.density
         val font = resources.configuration.fontScale.coerceAtLeast(1f)
         val auto = keys.indices.filterNot { prefs.contains(keys[it]) }
@@ -58,9 +61,10 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
         for (i in keys.indices) {
             val width = if (i in auto) ((minimums[i]+fraction*(maximums[i]-minimums[i]))*font).toInt()
                         else prefs.getInt(keys[i], defaults[i]).coerceIn(48,360)
-            if (widths[i] == width) continue
+            val weight = if (landscape() && (i in auto || auto.isEmpty())) width.toFloat() else 0f
+            if (widths[i] == width && (cells[i].layoutParams as LinearLayout.LayoutParams).weight == weight) continue
             widths[i] = width
-            fun adjust(view: android.view.View) { view.layoutParams = view.layoutParams.apply { this.width = dp(width) } }
+            fun adjust(view: android.view.View) { view.layoutParams = (view.layoutParams as LinearLayout.LayoutParams).apply { this.width = dp(width); this.weight = weight } }
             adjust(cells[i])
             for (r in 0 until savedLines.childCount) adjust((savedLines.getChildAt(r) as LinearLayout).getChildAt(i))
         }
@@ -253,8 +257,8 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
             val id=r.getString("id")
             val item=row(savedLines)
             val values=listOf("${index+1}. "+name("pipelines",r.optString("pipeline")),r.optString("date").takeIf{it.isNotBlank()}?.let{LocalDateTime.parse(it).format(fmt)}?:"—",name("operationalUnits",r.optString("unit")),r.optString("eventName"),r.optString("object"),r.optString("next"),r.optString("priority"))
-            values.zip(widths).forEach{(value,width)->val text=label(item,value.ifBlank{"—"},13f)
-                text.setTextIsSelectable(false);text.setPadding(dp(4),dp(6),dp(4),dp(6));text.layoutParams=LinearLayout.LayoutParams(dp(width),-2)
+            values.zip(widths).forEachIndexed{column,(value,width)->val text=label(item,value.ifBlank{"—"},13f)
+                text.setTextIsSelectable(false);text.setPadding(dp(4),dp(6),dp(4),dp(6));text.layoutParams=LinearLayout.LayoutParams(dp(width),-2,(cells[column].layoutParams as LinearLayout.LayoutParams).weight)
                 text.setOnClickListener{
                     val parent=r.optString("parent")
                     val parentNumber=sorted.indexOfFirst{it.optString("id")==parent}+1
@@ -272,5 +276,9 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
     button(root,"Concluir"){dialog.dismiss()}
     dialog.setOnDismissListener{safe{render()}}
     dialog.show()
-    dialog.window?.setLayout(-1,-1)
+    dialog.window?.apply {
+        setBackgroundDrawable(android.graphics.drawable.ColorDrawable(palette.app))
+        decorView.setPadding(0,0,0,0)
+        setLayout(-1,-1)
+    }
 }
