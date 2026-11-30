@@ -21,8 +21,11 @@ private val productsByPipe = mapOf(
 fun MainActivity.forecastTable(parentForecast: String = "") {
     val root = column().apply { setBackgroundColor(palette.app) }
     val header = column(root, 18).apply { setBackgroundColor(palette.primary) }
-    label(header, name("consoles", activeConsole), 13f, true).setTextColor(palette.onPrimary)
-    val heading = label(header, "Registrar previsão", 25f, true).apply { setTextColor(palette.onPrimary) }
+    val masthead = row(header)
+    masthead.addView(GrimoireView(this),LinearLayout.LayoutParams(dp(54),dp(54)).apply { marginEnd=dp(8) })
+    val brand = column().also { masthead.addView(it,LinearLayout.LayoutParams(0,-2,1f)) }
+    label(brand, name("consoles", activeConsole), 13f, true).setTextColor(palette.onPrimary)
+    val heading = label(brand, "Registrar previsão", 25f, true).apply { setTextColor(palette.onPrimary) }
     val hint = label(header, "Toque no título de uma coluna para ajustar a largura.", 12f).apply { setTextColor(palette.onPrimary) }
     val scroll = ScrollView(this)
     root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))

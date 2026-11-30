@@ -216,6 +216,7 @@ class MainActivity : Activity() {
             insets
         }
         val header = row(root).apply { setPadding(dp(20), dp(12), dp(20), dp(10)) }
+        header.addView(GrimoireView(this), LinearLayout.LayoutParams(dp(54),dp(54)).apply { marginEnd=dp(8) })
         val brand = column().apply { header.addView(this, LinearLayout.LayoutParams(0, -2, 1f)) }
         label(brand, "Livro de Previsões", 21f, true).apply { tag="developer-entry"; setOnLongClickListener { fieldNotes.toggle(); true } }
         label(brand, name("consoles", activeConsole, "Operação local"), 13f, true, true)
