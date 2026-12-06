@@ -3,7 +3,6 @@ package br.com.livrodeprevisoes.app
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
-import android.text.InputFilter
 import android.widget.ScrollView
 import android.widget.LinearLayout
 import org.json.JSONObject
@@ -206,18 +205,13 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
         val c=cells[index]
         if(mode.isEmpty() || mode=="Nenhum"){label(c,titles[index],12f,true);return}
         if(mode=="Texto" || mode=="CBI"){
-            val fixed=if(mode=="CBI" && v("unit").isNotEmpty())prefix() else ""
-            val field=input(c,titles[index],v(key).ifEmpty{fixed})
-            if(fixed.isNotEmpty())field.filters=arrayOf(android.text.InputFilter{_,_,_,_,start,_->if(start<fixed.length) "" else null},InputFilter.LengthFilter(fixed.length+4))
+            val field=input(c,titles[index],v(key))
             field.addTextChangedListener(object:android.text.TextWatcher{
                 override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
                 override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){}
                 override fun afterTextChanged(s:android.text.Editable?){
                     if(field.parent!==c)return
                     val raw=s.toString()
-                    if(fixed.isNotEmpty() && !raw.startsWith(fixed)){
-                        val filters=field.filters;field.filters=emptyArray();field.setText(fixed+raw.substringAfter("//","").take(4));field.filters=filters;field.setSelection(field.length());return
-                    }
                     if(raw!=v(key))safe{draft.put(key,raw);persist();listRows()}
                 }
             })
@@ -290,10 +284,40 @@ fun MainActivity.forecastTable(parentForecast: String = "") {
     }
     fresh(selectedParent);redraw();listRows()
     button(body,"+ Inserir registro",true){fresh();redraw();listRows()}
-    button(root,"Concluir"){dialog.dismiss()}
+    button(root,"Concluir") {
+        val partial = ledger().filterNot { it.optBoolean("complete") }
+        if (partial.isEmpty()) {
+            dialog.dismiss()
+        } else {
+            val items = partial.map { row ->
+                val required = listOf("pipeline" to "Duto", "date" to "Data e hora", "unit" to "UO",
+                    "event" to "Evento", "priority" to "Prioridade") +
+                    listOf("object" to "Objeto", "next" to "Próximo").filter { (key, _) ->
+                        row.optBoolean(if (key == "object") "needObj" else "needNext")
+                    }
+                val missing = required.filter { row.optString(it.first).isBlank() }.joinToString(", ") { it.second }
+                val pipe = name("pipelines", row.optString("pipeline"))
+                val time = row.optString("date").substringAfter("T")
+                "$pipe $time · Falta preencher: $missing"
+            }
+            AlertDialog.Builder(this).setTitle("Rascunhos fora do painel e do resumo")
+                .setItems(items.toTypedArray()) { _, index ->
+                    draft = JSONObject(partial[index].toString())
+                    heading.text = if (v("parent").isBlank()) "Editar previsão" else "Editar subprevisão"
+                    status.text = items[index]
+                    redraw()
+                    listRows()
+                    scroll.post { scroll.fullScroll(android.view.View.FOCUS_DOWN) }
+                }
+                .setNegativeButton("Fechar e manter rascunhos") { _, _ -> dialog.dismiss() }
+                .show()
+        }
+    }
     dialog.setOnDismissListener{safe{render()}}
     dialog.show()
     dialog.window?.apply {
+        // The editor is added after the dialog opens, when an event is selected.
+        clearFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
         setBackgroundDrawable(android.graphics.drawable.ColorDrawable(palette.app))
         decorView.setPadding(0,0,0,0)
         setLayout(-1,-1)

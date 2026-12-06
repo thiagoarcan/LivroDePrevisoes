@@ -209,9 +209,27 @@ class AndroidAlerts(private val activity:Activity,private val service:LivroServi
         if(!gate.isActive()||activity.isFinishing||activity.isDestroyed)return false
         if(dialog!=null)return visibleId==event.getString("id")
         val id=event.getString("id")
+        val pipeline = service.rows("pipelines").firstOrNull { it.optString("id") == event.optString("pipelineId") }
+        val title = pipeline?.optString("name")?.takeIf { it.isNotBlank() } ?: "Previsão"
+        val isoDate = event.getString("scheduledDate")
+        val date = runCatching {
+            java.time.LocalDate.parse(isoDate).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        }.getOrDefault(isoDate)
+        val time = event.getString("scheduledTime")
+        val description = event.getString("description")
+        val rows = service.settings().optJSONObject("forecastRows")
+        val row = rows?.keys()?.asSequence()?.mapNotNull { rows.optJSONObject(it) }
+            ?.firstOrNull { it.optString("eventId") == id }
+        val forecast = if (row != null) {
+            val kind = row.optString("eventName")
+            val objects = listOf(row.optString("object"), row.optString("next")).filter { it.isNotBlank() }
+            val original = (listOf(kind) + objects).filter { it.isNotBlank() }.joinToString(" · ")
+            if (description == original) listOf(kind, objects.joinToString(" x ")).filter { it.isNotBlank() }.joinToString(" ")
+            else description
+        } else description
         val popup=AlertDialog.Builder(activity)
-            .setTitle("Alarme operacional")
-            .setMessage("${event.getString("description")}\n\nPrevisto: ${event.getString("scheduledDate")} ${event.getString("scheduledTime")}\nO reconhecimento silencia o alarme, mas não conclui a previsão.")
+            .setTitle(title)
+            .setMessage("$date $time $forecast")
             .setPositiveButton("Reconhecer"){_,_->action{id.let(service::acknowledgeAlarm);manager.cancel(id,0)}}
             .setNeutralButton("Adiar 10 min"){_,_->action{service.snoozeAlarm(id,10);manager.cancel(id,0)}}
             .setNegativeButton("Fechar",null).create()
@@ -228,7 +246,7 @@ class AndroidAlerts(private val activity:Activity,private val service:LivroServi
             val launch=activity.packageManager.getLaunchIntentForPackage(activity.packageName)?:Intent(activity,activity.javaClass)
             launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val pending=PendingIntent.getActivity(activity,0,launch,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val notification=Notification.Builder(activity,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_alert)
+            val notification=Notification.Builder(activity,CHANNEL).setSmallIcon(activity.resources.getIdentifier("ic_notification_book", "drawable", activity.packageName))
                 .setContentTitle(title.take(200)).setContentText(body.take(1000))
                 .setStyle(Notification.BigTextStyle().bigText(body.take(4000)))
                 .setContentIntent(pending).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE)

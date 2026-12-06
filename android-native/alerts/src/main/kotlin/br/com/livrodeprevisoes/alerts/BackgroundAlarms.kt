@@ -182,7 +182,7 @@ class BackgroundAlarmReceiver:BroadcastReceiver() {
             run {
                 val pending=PendingIntent.getActivity(context,0,launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 val body="${event.getString("scheduledDate")} ${event.getString("scheduledTime")} · Abra para reconhecer ou adiar."
-                manager.notify(event.getString("id"),0,Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_alert)
+                manager.notify(event.getString("id"),0,Notification.Builder(context,CHANNEL).setSmallIcon(context.resources.getIdentifier("ic_notification_book", "drawable", context.packageName))
                     .setContentTitle("Previsão operacional: ${event.getString("description")}".take(200)).setContentText(body)
                     .setContentIntent(pending).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER)
                     .setVisibility(Notification.VISIBILITY_PRIVATE).addExtras(Bundle().apply{putString("livro.claim",event.getString("lastAlarmTriggeredAt"))}).build())

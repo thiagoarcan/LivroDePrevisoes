@@ -58,8 +58,8 @@ fun MainActivity.dashboard() {
         button(empty, "Abrir cadastros") { navigate("registry") }
     } else {
         label(page, "PRÓXIMO EVENTO", 12f, true, true); space(page, 8)
-        eventCard(page, pending.first(), true)
-        if (pending.size > 1) { label(page, "Na sequência", 18f, true); space(page, 10); pending.drop(1).take(4).forEach { eventCard(page, it) } }
+        eventCard(page, pending.first(), featured = true, highlightPipeline = true)
+        if (pending.size > 1) { label(page, "Na sequência", 18f, true); space(page, 10); pending.drop(1).take(4).forEach { eventCard(page, it, highlightPipeline = true) } }
         button(page, "Ver todas as ${pending.size} pendentes") { navigate("pending") }
     }
     val note = card(page); label(note, "Alarmes agendados no Android", 14f, true)
@@ -69,10 +69,18 @@ fun MainActivity.dashboard() {
         button(note, "Salvar uma cópia de segurança") { navigate("backup") }
     }
 }
-fun MainActivity.eventCard(parent: LinearLayout, e: JSONObject, featured: Boolean = false) {
+fun MainActivity.eventCard(parent: LinearLayout, e: JSONObject, featured: Boolean = false, highlightPipeline: Boolean = false) {
     val box = card(parent)
+    if (highlightPipeline) {
+        label(box, name("pipelines", e.optString("pipelineId")), if (featured) 26f else 22f, true)
+        label(box, e.optString("description"), if (featured) 19f else 17f)
+        space(box, 6)
+    }
     liveStatus(box, e)
-    space(box, 6); label(box, e.optString("description"), if (featured) 22f else 18f, true)
+    if (!highlightPipeline) {
+        space(box, 6)
+        label(box, e.optString("description"), 18f, true)
+    }
     space(box, 6); label(box, formatted(e.optString("scheduledAt")), 15f, true)
     label(box, hierarchy(e), 13f, muted = true)
     if (e.optString("status") == "concluido") {
