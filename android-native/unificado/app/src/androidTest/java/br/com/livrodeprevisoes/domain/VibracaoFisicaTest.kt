@@ -1,4 +1,4 @@
-﻿package br.com.livrodeprevisoes.domain
+package br.com.livrodeprevisoes.domain
 
 import android.media.AudioManager
 import android.os.ParcelFileDescriptor
@@ -28,10 +28,13 @@ class VibracaoFisicaTest {
                 assertEquals(mode,audio.ringerMode)
                 for ((rank,priority) in listOf("Baixa","Normal","Alta","Crítica","Urgente").withIndex()) {
                     assertTrue(ForecastVibration.dispatch(ctx,priority))
-                    val duration = (rank+1)*(350L+rank*150L)+rank*180L
+                    val periodMs = listOf(1200L, 800L, 600L, 450L, 350L)[rank]
+                    val expected = mutableListOf(0L, 250L)
+                    repeat(rank + 1) { expected.add(periodMs - 250L); expected.add(250L) }
+                    val duration = expected.sum()
                     val evidence = dump().lineSequence().firstOrNull {
                         it.contains(ctx.packageName) && it.contains("usageHint: 4") &&
-                            it.contains((350+rank*150).toString()) && it.contains("255")
+                            it.contains("mTimings=$expected") && it.contains("255")
                     }
                     assertNotNull("Pedido ao motor com amplitude máxima e uso de alarme em $priority, modo $mode",evidence)
                     SystemClock.sleep(duration+200)
