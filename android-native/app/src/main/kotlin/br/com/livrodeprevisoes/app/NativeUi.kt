@@ -55,7 +55,21 @@ fun MainActivity.card(parent: ViewGroup): LinearLayout = column().apply {
     parent.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 }
 fun MainActivity.button(parent: ViewGroup, title: String, primary: Boolean = false, danger: Boolean = false, action: () -> Unit): Button = Button(this).apply {
-    text = title; textSize = 14f; isAllCaps = false; minHeight = dp(48)
+    val symbol = when (title.substringBefore(' ').lowercase()) {
+        "salvar", "confirmar", "concluir", "reconhecer" -> "✓"
+        "cancelar", "fechar" -> "×"
+        "excluir", "apagar", "remover" -> "⌫"
+        "editar", "alterar" -> "✎"
+        "voltar", "anterior" -> "‹"
+        "próxima", "próximo" -> "›"
+        "duplicar" -> "⧉"
+        "adiar" -> "◷"
+        else -> null
+    }
+    text = symbol ?: title
+    tooltipText = title
+    textSize = if (symbol == null) 14f else 22f
+    isAllCaps = false; minHeight = dp(48)
     setTextColor(if (primary) palette.onPrimary else if (danger) palette.danger else palette.text)
     background = shape(if (primary) palette.primary else palette.app, 8, !primary)
     setPadding(dp(12), dp(8), dp(12), dp(8))

@@ -1,0 +1,205 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Livro de turno · Revisão</title><style>*{box-sizing:border-box}body{margin:0;background:#eaf1ef;color:#132e30;font:16px system-ui}main{max-width:800px;margin:auto;padding:24px}header{background:#103d40;color:white;padding:24px;border-radius:16px}h1{margin:0}nav,section,aside{padding:16px;background:white;border-radius:12px;margin:12px 0}button,input,select,textarea{font:inherit;padding:9px;border:1px solid #799591;border-radius:7px;margin:4px;background:white;color:#123d40}button{cursor:pointer}button[aria-pressed=true],.primary{background:#176158;color:white}label{display:block;margin:10px 0}#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}#grid button{margin:1px;padding:8px 0}.review [data-k]:hover,.review [data-k]:focus{outline:3px dashed #b05b09}textarea{width:95%}small{display:block}li{margin:8px}button:focus-visible{outline:3px solid #bc6300}header label{display:inline-block;margin-right:16px}#grid{grid-template-columns:repeat(7,minmax(0,1fr))}#grid small{font-size:clamp(9px,2vw,13px)}#grid [data-shift="19"]{background:#233953;color:white}#grid [data-shift="7"]{background:#ffe797;color:#302900}#grid [data-shift="F"],#grid [data-shift="null"]{background:#def0fa;color:#173651}#grid [aria-pressed=true]{outline:3px solid #17756d;outline-offset:-3px}</style><style>
+:root{--ink:#163445;--line:#d3dfe2;--teal:#07685d}body{background:#f1f5f5;color:var(--ink);font-family:system-ui,sans-serif}main{max-width:1040px;padding:32px 24px}header{border-radius:18px 18px 0 0;padding:24px 32px;background:linear-gradient(110deg,#0e3442,#125b59);display:flex;align-items:center;flex-wrap:wrap;gap:12px}header small{width:100%;letter-spacing:.13em;font-size:10px;color:#b6dcd4}header h1{margin-right:auto;font-size:clamp(24px,4vw,34px)}header label{margin:0;color:white}nav{display:flex;margin:0 0 18px;border-radius:0 0 12px 12px;padding:6px 20px;border:1px solid var(--line)}nav button{border:0;background:transparent}nav button.active{box-shadow:inset 0 -3px var(--teal);border-radius:0;font-weight:700}#screen{border:1px solid var(--line);padding:clamp(16px,3vw,32px);box-shadow:0 5px 24px #18333f09}h2{margin:0 0 18px;font-size:24px}.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;text-transform:capitalize}.monthbar strong{font-size:22px}#grid{gap:5px}#grid b{color:#617681;font-size:13px}#grid button{min-height:58px;border:1px solid #bccdd0;border-radius:8px;font-weight:700}#grid small{font-weight:500}.choice,.card,.record{border:1px solid var(--line);border-radius:12px;padding:18px;background:white}.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:16px}.choice h3{margin:0}.choice p,.meta{color:#586e78}.card{margin:14px 0}.card h2{font-size:18px}.grid,#hierarchy{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}form label{font-weight:600;font-size:14px}form :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;margin:6px 0;color:var(--ink);border-color:#aebec3}form textarea{min-height:78px}canvas{display:block;width:100%;height:135px;touch-action:none;background:#f3f8f7;border:1px dashed #879f9a}button.primary{background:var(--teal);color:white}.sheet{overflow:auto}.entry{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));min-width:830px;gap:9px;background:#f3f7f7;padding:12px}.record{border-left:4px solid #1c8474;margin:10px 0}aside{background:transparent;border-top:1px solid var(--line)}@media(max-width:560px){main{padding:10px}header{padding:16px}header h1{width:100%}#grid{gap:2px}#grid button{min-height:48px}nav{padding:4px}nav button{font-size:14px}}
+
+/* A linha acompanha a largura dos valores e quebra entre campos completos. */
+main { max-width: 1440px; padding: clamp(8px, 2vw, 30px); }
+main > *, form, .sheet, .grid > *, #hierarchy > * { min-width: 0; }
+button, select, input, textarea { max-width: 100%; }
+button, select, input:not([type=checkbox]) { min-height: 44px; }
+nav { flex-wrap: wrap; }
+#screen, #panel, .record { overflow-wrap: anywhere; }
+aside { align-self: start; background: white; border: 1px solid var(--line); }
+aside select { width: min(100%, 22rem); margin-inline: 0; }
+#panel textarea { width: 100%; margin-inline: 0; }
+.entry { display: flex; flex-wrap: wrap; align-items: flex-end; min-width: 0; gap: 12px; border-radius: 10px; }
+.entry label { flex: 0 1 auto; min-width: 0; max-width: 100%; margin: 0; }
+.entry :is(input, select) { font-size: 16px; margin: 4px 0 0; }
+.entry select { width: var(--option-width, 10ch); }
+.entry input[type=time] { width: 8.5em; }
+.entry input[readonly] { width: 8em; background: #e7efed; }
+#grid button, nav button { margin: 0; }
+#grid button { display: grid; place-content: center; }
+@media (max-width: 600px) {
+ #screen { padding: 14px 10px; }
+ header { gap: 8px 14px; }
+ header label { margin: 0; }
+ .entry { padding: 10px; gap: 12px 8px; }
+ .card, .choice { padding: 12px; }
+ .grid, #hierarchy { grid-template-columns: repeat(auto-fit,minmax(min(100%,155px),1fr)); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+ main { padding-block: 6px; }
+ header { padding: 8px 16px; }
+ header small { width: auto; }
+ nav, #screen { margin-block: 4px; }
+}
+#tools { display:flex; align-items:center; flex-wrap:wrap; background:white; border:1px solid var(--line); border-radius:0 0 12px 12px; margin-bottom:14px; }
+#tools nav { flex:1; border:0; padding:4px; margin:0; min-width:min(100%,250px); }
+#mode { margin:4px 8px; }
+.review #tools { position:sticky; top:0; z-index:5; box-shadow:0 2px 6px #143b4122; }
+#reviewTools { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+#reviewTools select { width:auto; max-width:min(75vw,270px); }
+#reviewTools[hidden],#reviewPanel[hidden] { display:none; }
+#reviewPanel { position:fixed; z-index:6; bottom:8px; right:8px; width:min(420px,calc(100% - 16px)); max-height:52dvh; overflow:auto; margin:0; padding:12px; box-shadow:0 4px 36px #143b4140; }
+#panel h3 { margin-top:4px; }
+#exitPanel { position:sticky; top:0; }
+.entry label{flex:1 1 auto}.entry select,.entry input[type=time],.entry input[readonly]{width:100%}.entry label:has(select){min-width:min(100%,var(--field-min,7em))}.monthbar{flex-wrap:wrap}.monthbar input{width:6em}#profileSettings label{display:inline-block;margin-right:1em}#identity{border-left:1px solid #74a59f;padding-left:14px}.ledger-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#edf5f2;padding:18px;border-radius:12px}.ledger-head strong{font-size:clamp(17px,2vw,23px)}.ledger-head button{background:#125b52;color:white}.ledger-tools{display:flex;flex-wrap:wrap;margin:12px 0}.ledger-tools button{border-color:#d4dfdf}.date-divider{font-size:14px;color:#496771;border-bottom:1px solid var(--line);padding:10px 0}.ledger-row{display:grid;width:100%;grid-template-columns:4em minmax(0,1fr) auto;gap:8px;margin:0;padding:14px 6px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;align-items:center}.ledger-row small{color:#406765}.ledger-row strong{font-variant-numeric:tabular-nums}dt{font-size:13px;color:#546c74}dd{margin:0 0 10px}#grid [data-shift="Férias"],#grid [data-shift="Ausência"]{background:#dfefe1;color:#295639}</style><link rel="stylesheet" href="interface.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="navegacao.css"><main><header><small data-k="Identificação">PROTÓTIPO · DADOS FICTÍCIOS</small><h1 data-k="Título">Livro de turno</h1><span id="identity" data-k="Perfil ativo"></span></header><div id="profileSettings" hidden><label data-k="Console">Console <select id="consoleId"></select></label><label data-k="Grupo">Grupo <select id="groupId"></select></label></div><div id="tools"><button id="openCatalog" aria-haspopup="dialog" aria-controls="catalog">Abrir menu lateral</button><nav id="nav" aria-label="Acessos rápidos"></nav><button id="openKey" aria-haspopup="dialog">Legenda dos comandos</button><button id="mode" aria-pressed="false">Comentar na tela</button><div id="reviewTools" hidden><button id="notes"></button></div></div><section id="screen"></section><aside id="reviewPanel" hidden><button id="exitPanel">Voltar à navegação</button><div id="panel"></div></aside></main><script src="recuperacao.js"></script><template id="aplicativo"><script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),br=d=>d.split('-').reverse().join('/'),stamp=d=>d.toLocaleDateString('sv-SE'),next=d=>{let a=new Date(d+'T12:00:00');a.setDate(a.getDate()+1);return stamp(a)},btn=(label,act,key=label)=>'<button data-k="'+esc(key)+'" onclick="'+act+'">'+esc(label)+'</button>';
+let page='Escala',day='2026-12-08',night=true,book='Local',review=false,pending=null,comments=JSON.parse(localStorage.getItem('turno-review-v1')||'[]'),rows=[['Local',day,true,day,'21:00','Verificar programação'],['Local',day,true,next(day),'05:00','Conferir previsão atualizada']];
+const cycle={"1":["19","7","F","F","F"],"10":["19","7","F","F","null"],"11":["19","7","F","F","F"],"12":["null","19","7","F","F"],"13":["F","19","7","F","F"],"14":["F","null","7","19","F"],"15":["F","F","F","19","7"],"16":["F","F","F","19","7"],"17":["7","F","F","null","19"],"18":["7","F","F","F","19"],"19":["19","7","F","F","null"],"2":["19","7","F","F","F"],"20":["19","7","F","F","F"],"21":["null","7","19","F","F"],"22":["F","F","19","7","F"],"23":["F","F","19","7","F"],"24":["F","F","null","19","7"],"25":["F","F","F","19","7"],"26":["7","F","F","null","19"],"27":["7","F","F","F","19"],"28":["7","19","F","F","null"],"29":["F","19","7","F","F"],"3":["null","19","7","F","F"],"30":["F","19","7","F","F"],"31":["F","null","19","7","F"],"32":["F","F","19","7","F"],"33":["F","F","null","19","7"],"34":["F","F","F","19","7"],"35":["19","F","F","null","7"],"4":["F","19","7","F","F"],"5":["F","null","19","7","F"],"6":["F","F","19","7","F"],"7":["F","F","null","7","19"],"8":["7","F","F","F","19"],"9":["7","F","F","F","19"]};
+const labels={Férias:'Férias',Ausência:'Ausência','7':'07:00–19:00','19':'19:00–07:00','F':'Folga','null':'Saída às 07:00'};
+for(const [id,count,prefix,initial] of [['groupId',5,'',4],['consoleId',16,'C',1]]){
+ const control=$(id);
+ for(let i=1;i<=count;i++) control.add(new Option(prefix+i,i));
+ control.value=localStorage.getItem('profile-'+id)||initial;
+ control.onchange=()=>{localStorage.setItem('profile-'+id,control.value);draw()};
+}
+const periods=JSON.parse(localStorage.getItem('preview-absence-v1')||'[]');
+function personalPeriod(d){return periods.find(p=>p.group===$('groupId').value&&p.console===$('consoleId').value&&p.start<=d&&p.end>=d)}
+function shift(date){
+ const serial=Date.parse(date+'T00:00:00Z')/86400000+25569;
+ const group=typeof jornadaGroup==='function'?jornadaGroup(date):Number($('groupId').value);
+ const base=cycle[(serial%35+35)%35+1][Number(group)-1]||'F';
+ return typeof jornadaShift==='function'?String(jornadaShift(date,base)):personalPeriod(date)?.kind||base;
+}
+function cell(i){const date=calendarMonth+'-'+String(i).padStart(2,'0'),code=shift(date);return '<button data-k="Dia '+br(date)+' · '+esc(labels[code]||code)+'" data-shift="'+code+'" aria-pressed="'+(date===day)+'" onclick="pick('+i+')">'+i+'<small>'+esc(({7:'7',19:'19',F:'Folga',null:'Saída'})[code]||code)+'</small></button>'}
+const savedRows=JSON.parse(localStorage.getItem('preview-ledger-v1')||'null');
+if(Array.isArray(savedRows)) rows=savedRows;
+let selectedRecord=-1;
+const session=JSON.parse(localStorage.getItem('preview-context-v1')||'null');
+if(session){day=session.day;night=session.night;book=session.book}
+let calendarMonth=day.slice(0,7);
+function inTurn(row){return !row[6]?.deleted&&row[0]===book&&row[1]===day&&row[2]===night&&String(row[6]?.consoleId||'1')===$('consoleId').value}
+function shiftCaption(){return br(day)+' · '+(night?'19:00–07:00':'07:00–19:00')}
+const routeSections={};
+const mainSections=['Escala','Livro','Jornada','Configurações'];
+let routeDepth=0;
+function routeState(){
+ return {turno:true,routeDepth,page,day,night,book,calendarMonth,selectedRecord};
+}
+history.replaceState(routeState(),'');
+window.addEventListener('popstate',event=>{
+ const state=event.state;if(!state?.turno)return;
+ if(review)exitReview();
+ ({routeDepth,page,day,night,book,calendarMonth,selectedRecord}=state);
+ draw();window.scrollTo(0,0);
+});
+function backToParent(){
+ if(routeDepth>0){history.back();return}
+ go(routeSections[page]||'Escala');
+}
+function viewFor(p){
+ for(const [render,section] of [[window.livroUI,'Livro'],[window.jornadaUI,'Jornada'],[window.adminUI,'Configurações']]){
+  if(typeof render!=='function'||p==='Configurações')continue;
+  const html=render(p);
+  if(html!==null&&html!==undefined){routeSections[p]=section;return html}
+ }
+ return null;
+}
+function markReviewFields(){
+ document.querySelectorAll('#screen label,#screen button,#screen summary,#screen legend,#screen h3,#screen [aria-label]').forEach(el=>{
+   if(!el.dataset.k)el.dataset.k=(el.getAttribute('aria-label')||el.childNodes[0]?.textContent||el.textContent||'Campo').trim().slice(0,100)||'Campo';
+ });
+ document.querySelectorAll('#screen fieldset,#screen section,#screen form,#screen article').forEach(el=>{
+  if(!el.dataset.container)el.dataset.container=(el.querySelector('h2,h3,legend')?.textContent||el.getAttribute('aria-label')||page).trim();
+ });
+}
+function go(p){
+ if(p!==page){page=p;routeDepth++;history.pushState(routeState(),'')}
+ draw();window.scrollTo(0,0);
+}
+function activeShift(){
+ const now=new Date(),start=new Date(now);
+ if(now.getHours()<7)start.setDate(start.getDate()-1);
+ day=stamp(start);calendarMonth=day.slice(0,7);night=now.getHours()<7||now.getHours()>=19;go('Livro');
+}
+function pick(i){
+ day=calendarMonth+'-'+String(i).padStart(2,'0');
+ const code=shift(day);
+ if(code==='7'||code==='19') openShift(code==='19');
+ else go('Escolher turno');
+}
+function moveMonth(delta){
+ const date=new Date(calendarMonth+'-01T12:00:00');
+ date.setMonth(date.getMonth()+delta);
+ calendarMonth=stamp(date).slice(0,7);draw();
+}
+function openShift(n){night=n;go('Livro')}
+function draw(){equipe.observe();localStorage.setItem('preview-context-v1',JSON.stringify({day,night,book}));localStorage.setItem('preview-ledger-v1',JSON.stringify(rows));document.body.classList.toggle('review',review);$('nav').innerHTML=['Escala','Livro','Jornada','Configurações'].map(p=>btn(p,"go('"+p+"')")).join('');$('identity').textContent='Console C'+$('consoleId').value+' · Grupo '+$('groupId').value;const settings=$('profileSettings');settings.hidden=true;document.body.append(settings);let title='<h2 data-k="Cabeçalho">'+esc(page)+'</h2>';let s=title;if(!mainSections.includes(page))title='<button class="back-action" data-k="Voltar" onclick="backToParent()">‹ Voltar</button>'+title;s=title;const integrated=viewFor(page);if(integrated!==null){s+=integrated}else {if(page==='Escala'){let m=calendarMonth,a=new Date(m+'-01T12:00:00'),n=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();const name=a.toLocaleDateString('pt-BR',{month:'long'});s+=btn('Abrir turno atual','activeShift()')+'<div class="monthbar"><button aria-label="Mês anterior" data-k="Mês anterior" onclick="moveMonth(-1)">‹</button><strong data-k="Mês">'+name+'</strong><label data-k="Ano">Ano <input aria-label="Ano" type="number" min="1900" max="2199" value="'+a.getFullYear()+'" onchange="if(this.checkValidity()&&this.value.length===4){calendarMonth=this.value+calendarMonth.slice(4);draw()}"></label><button aria-label="Próximo mês" data-k="Próximo mês" onclick="moveMonth(1)">›</button></div><div id="grid">'+['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat(a.getDay())+Array.from({length:n},(_,j)=>cell(j+1)).join('')+'</div>'}
+if(page==='Escolher turno'){s+='<p data-k="Data">'+br(day)+' · '+esc(labels[shift(day)]||shift(day))+'</p>'+btn('07:00–19:00','openShift(false)')+btn('19:00–07:00','openShift(true)')}
+
+if(page==='Configurações'){
+ s+='<section class="card"><h3>Perfil de trabalho</h3><div id="profileSlot"></div>'+btn('Configurações de jornada',"go('Configurações de jornada')")+'</section>';
+ s+='<section class="card"><h3>Livro em uso</h3><label data-k="Livro em uso">Destino dos registros <select onchange="book=this.value;draw()">'+['Local','Equipe'].map(v=>'<option '+(book===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+ (book==='Equipe'?btn('Compartilhar livro',"go('Compartilhar livro')"):'')+'</section>';
+ if(typeof adminUI==='function')s+=adminUI(page)||'';
+}
+if(page==='Compartilhar livro')s+=equipe.view();
+
+}
+$('screen').innerHTML=s;if(page==='Configurações'){$('profileSlot').append(settings);settings.hidden=false}if(typeof livroMount==='function')livroMount(page);if(typeof jornadaMount==='function')jornadaMount(page);if(typeof adminMount==='function')adminMount(page);markReviewFields();prepareContainers();containerOptions();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.textContent===(routeSections[page]||(page==='Compartilhar livro'?'Configurações':page))));document.querySelectorAll('[data-k]').forEach(e=>{if(review)e.tabIndex=0});count()}
+const priorities=['Baixa','Normal','Alta','Crítica','Urgente'];
+function field(id,title,value,type,required){return '<label data-k="'+title+'">'+title+'<input id="'+id+'" type="'+type+'" value="'+esc(value)+'" '+(required?'required':'')+'></label>'}
+function select(id,title,choices,value,required){return '<label data-k="'+title+'">'+title+'<select id="'+id+'" '+(required?'required':'')+'>'+choices.map(x=>'<option '+(x===value?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'}
+function area(id,title,value,required){return '<label data-k="'+title+'">'+title+'<textarea id="'+id+'" '+(required?'required':'')+'>'+esc(value)+'</textarea></label>'}
+function check(id,title,value){return '<label data-k="'+title+'"><input type="checkbox" id="'+id+'" '+(value?'checked':'')+'> '+title+'</label>'}
+function prepareContainers(){
+ const groups=[['header','Cabeçalho e perfil'],['nav','Navegação'],['#screen','Tela de '+page],['#grid','Calendário'],['.monthbar','Navegação do mês'],['.choices','Opções de cadastro'],['.choice,.card',el=>el.querySelector('h2,h3')?.textContent],['.record',el=>'Registro · '+el.querySelector('b')?.textContent],['#event-form','Formulário completo'],['#hierarchy','Seletores do contexto operacional'],['#alarm-settings','Configurações de alarme'],['#custom-alarm','Ajustes individuais do alarme'],['#tableForm','Registro em tabela'],['.entry','Linha de registro']];
+ for(const [selector,name] of groups)document.querySelectorAll(selector).forEach(el=>{const label=typeof name==='function'?name(el):name;if(label && !label.includes('undefined'))el.dataset.container=label});
+}
+const containerPicker=document.createElement('select');
+containerPicker.setAttribute('aria-label','Escolher contêiner para comentar');
+$('reviewTools').prepend(containerPicker);
+containerPicker.hidden=true;
+function containerOptions(){
+ containerPicker.hidden=!review;
+ containerPicker.replaceChildren(new Option('Comentar um contêiner…',''));
+ for(const el of document.querySelectorAll('[data-container]')){
+  if(el.getClientRects().length)containerPicker.add(new Option(el.dataset.container,el.dataset.container));
+ }
+}
+containerPicker.onchange=()=>{if(containerPicker.value)startComment('Contêiner · '+containerPicker.value);containerPicker.value=''};
+function startComment(field){pending={page,day,night,book,recordId:rows[selectedRecord]?.[6]?.forecastId,console:'C'+$('consoleId').value,grupo:$('groupId').value,field};edit(-1)}
+
+function count(){$('notes').textContent='Revisão ('+comments.length+')'}function persist(){localStorage.setItem('turno-review-v1',JSON.stringify(comments));count()}$('mode').onclick=()=>{review=!review;$('mode').textContent=review?'Voltar à navegação':'Comentar na tela';$('reviewTools').hidden=!review;$('reviewPanel').hidden=true;containerOptions();$('mode').setAttribute('aria-pressed',review);document.body.classList.toggle('review',review);document.querySelectorAll('[data-k]').forEach(e=>{if(review)e.tabIndex=0;else e.removeAttribute('tabindex')});$('panel').textContent=review?'Clique em um campo ou na área livre de um bloco. Use a lista para escolher um contêiner.':''};
+
+function target(e){if(!review||e.target.closest('#mode,#reviewTools,#reviewPanel'))return;const el=e.target.closest('[data-k],[data-container]');if(!el)return;e.preventDefault();e.stopImmediatePropagation();startComment(el.dataset.k||'Contêiner · '+el.dataset.container)}document.addEventListener('click',target,true);document.addEventListener('keydown',e=>{if(e.key==='Enter'&&review)target(e)},true);
+function edit(i){$('reviewPanel').hidden=false;let c=i<0?pending:comments[i];$('panel').innerHTML='<h3>'+esc(c.page+' · '+c.field)+'</h3><textarea id="msg" aria-label="Comentário">'+esc(c.text||'')+'</textarea><button id="ok">Guardar comentário</button>';$('msg').focus();$('ok').onclick=()=>{let t=$('msg').value.trim();if(!t)return;if(i<0)comments.push({...c,text:t});else c.text=t;persist();list()}}
+function locateComment(index){
+ const c=comments[index];if(!c)return;
+ exitReview();day=c.day||day;night=c.night??night;book=c.book||book;calendarMonth=day.slice(0,7);
+ for(const [key,value] of [['consoleId',c.console?.replace(/^C/,'')],['groupId',c.grupo]]){
+  if([...$(key).options].some(o=>o.value===value))$(key).value=value;
+ }
+ if(c.recordId)selectedRecord=rows.findIndex(r=>r[6]?.forecastId===c.recordId);
+ const routes={'Local ou equipe':'Configurações','Controle de Turno':'Jornada','Férias e ausências':'Ausências'};
+ go(routes[c.page]||c.page);
+ const container=c.field.startsWith('Contêiner · ');
+ const name=container?c.field.slice('Contêiner · '.length):c.field;
+ const element=[...document.querySelectorAll(container?'[data-container]':'[data-k]')].find(e=>(container?e.dataset.container:e.dataset.k)===name&&e.getClientRects().length);
+ if(element){element.scrollIntoView({block:'center'});element.classList.add('comment-location');setTimeout(()=>element.classList.remove('comment-location'),2300);}
+ else{const notice=document.createElement('p');notice.setAttribute('role','status');notice.textContent='Comentário em “'+name+'”. O campo depende das opções da tela.';$('screen').prepend(notice)}
+}
+function list(){$('reviewPanel').hidden=false;$('panel').innerHTML='<h3>Comentários</h3>'+comments.map((c,i)=>'<p><b>'+esc(c.page+' · '+c.field)+'</b><br>'+esc(c.text)+'<br><button onclick="locateComment('+i+')">Ver na tela</button><button onclick="edit('+i+')">Editar</button><button onclick="comments['+i+'].done=!comments['+i+'].done;persist();list()">'+(c.done?'Reabrir':'Marcar resolvido')+'</button></p>').join('')+'<button id="export">Exportar comentários</button>';$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(comments,null,2)],{type:'application/json'}));a.download='revisao-turnos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}$('notes').onclick=list;
+function exitReview(){if(review){$('mode').click();$('mode').focus({preventScroll:true})}}
+$('exitPanel').onclick=exitReview;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&review){e.preventDefault();exitReview()}});
+</script>
+<script src="equipe.js"></script>
+<script src="admin.js"></script>
+<script src="livro.js"></script>
+<script src="c04/modelo.js"></script>
+<script src="jornada.js"></script>
+<script src="navegacao.js"></script><script>draw()</script></template>
+<script>
+(async function iniciar(){
+ if(!window.inicioSaudavel)return;
+ const scripts=document.getElementById('aplicativo').content.querySelectorAll('script');
+ for(const origem of scripts){
+  const codigo=document.createElement('script');
+  if(origem.hasAttribute('src')){
+   codigo.src=origem.src;
+   await new Promise((ok,falha)=>{codigo.onload=ok;codigo.onerror=falha;document.body.append(codigo)});
+  }else{codigo.textContent=origem.textContent;document.body.append(codigo)}
+ }
+})().catch(()=>{document.getElementById('screen').textContent='Não foi possível abrir os recursos. Use o arquivo HTML portátil completo.'});
+</script>

@@ -320,7 +320,7 @@ class LivroService(
     }
 
     private fun validateChannels(channels: List<String>) {
-        require(channels.all { it in setOf("audio", "visual", "notification") }) { "Canal de alarme inválido." }
+        require(channels.all { it in setOf("audio", "visual", "notification", "vibration") }) { "Canal de alarme inválido." }
     }
 
     private fun deliveryDescription(channels: List<String>) = "Alarme disparado. Canais acionados: ${if (channels.isEmpty()) "nenhum disponível" else channels.distinct().joinToString(", ")}."

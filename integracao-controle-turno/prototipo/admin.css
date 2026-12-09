@@ -1,0 +1,14 @@
+﻿.adm-panel fieldset{border:1px solid var(--line);border-radius:.6rem;padding:.6rem 1rem}
+.adm-panel pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.adm-panel input[type=color]{max-width:8rem}
+#adm-message:empty{display:none}
+#adm-message{border-inline-start:4px solid var(--teal);padding:.5rem 1rem}
+#adm-alarm-dialog{max-width:min(34rem,92vw);padding:1.5rem;border:1px solid #638288;border-radius:12px}
+#adm-alarm-dialog::backdrop{background:#102b38aa}
+body:is([data-livro-theme=dark],[data-livro-theme=industrial]){--ink:#eef7f5;--line:#52686c;--teal:#188572;background:#192628;color:var(--ink);color-scheme:dark}
+body[data-livro-theme=industrial]{--ink:#fff;--line:#e4ca6e;--teal:#685400;background:#101010}
+body:is([data-livro-theme=dark],[data-livro-theme=industrial]) :is(#tools,nav,section,aside,.card,.record,.choice,.entry,dialog){background:#253438;color:var(--ink)}
+body[data-livro-theme=industrial] :is(#tools,nav,section,aside,.card,.record,.choice,.entry,dialog){background:#181818}
+body:is([data-livro-theme=dark],[data-livro-theme=industrial]) :is(.meta,.choice p,#grid b){color:#c1d6d7}
+body:is([data-livro-theme=dark],[data-livro-theme=industrial]) :is(input:not([type=checkbox]),select,textarea,button:not(.primary):not([data-shift])){background:#34484c;color:#f2faf8;border-color:#92aaaa}
+body[data-livro-theme=industrial] :is(input:not([type=checkbox]),select,textarea,button:not(.primary):not([data-shift])){background:#101010;color:#fff;border:1px solid #efd367}

@@ -48,7 +48,7 @@ object AlarmRuntime {
             val manager=context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val allowed=(Build.VERSION.SDK_INT<33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED) && manager.areNotificationsEnabled() && manager.getNotificationChannel("operational-alerts")?.importance!=NotificationManager.IMPORTANCE_NONE
             val channels=AlarmChannels.resolve(event,service.settings(),allowed)
-            return channels.audio || channels.notification
+            return ForecastVibration.available(context) || channels.audio || channels.notification
         }
         private fun emptyClaims():List<org.json.JSONObject> {
             val data=service.snapshot().getJSONObject("data")
@@ -148,6 +148,7 @@ class BackgroundAlarmReceiver:BroadcastReceiver() {
                                     val allowed=(Build.VERSION.SDK_INT<33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED) && manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance!=NotificationManager.IMPORTANCE_NONE
                                     val channels=AlarmChannels.resolve(event,service.settings(),allowed)
                                     val actual=mutableListOf<String>()
+                                    if(ForecastVibration.dispatch(context,event.optString("priority")))actual.add("vibration")
                                     if(channels.audio){
                                         if(track==null)track=play(channels.sound,channels.volume)
                                         if(track!=null)actual.add("audio")

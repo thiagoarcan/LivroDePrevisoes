@@ -125,7 +125,7 @@ class AndroidAlerts(private val activity:Activity,private val service:LivroServi
                 if(event.getString("id") in attempted)continue
                 val settings=service.settings()
                 val options=AlarmChannels.resolve(event,settings,permissionState()=="concedida")
-                if(!options.audio&&!options.notification&&(!options.visual||dialog!=null))continue
+                if(!ForecastVibration.available(activity)&&!options.audio&&!options.notification&&(!options.visual||dialog!=null))continue
                 val actual=deliverOnMain(event,token)
                 if(actual.isNotEmpty()){
                     changed=true
@@ -169,6 +169,7 @@ class AndroidAlerts(private val activity:Activity,private val service:LivroServi
                     // interleave between this final claim check and the three platform calls.
                     if(AlarmDeliveryPolicy.current(latest,id,stamp)){
                         val options=AlarmChannels.resolve(latest!!,service.settings(),permissionState()=="concedida")
+                        if(!visualOnly && ForecastVibration.dispatch(activity,latest.optString("priority")))actual.add("vibration")
                         if(!visualOnly&&options.audio&&playSound(options.sound,options.volume))actual.add("audio")
                         if(options.visual&&showVisual(latest))actual.add("visual")
                         if(!visualOnly&&options.notification&&sendNotification(id,"Previsão operacional: ${latest.getString("description")}","${latest.getString("scheduledDate")} ${latest.getString("scheduledTime")}",stamp))actual.add("notification")

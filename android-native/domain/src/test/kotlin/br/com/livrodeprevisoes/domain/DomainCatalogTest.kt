@@ -47,7 +47,8 @@ class DomainCatalogTest {
         val t = f.service.saveRecord("equipmentTypes", JSONObject().put("name", "Bomba").put("uoId", h.second.getString("id")))
         val t2 = f.service.saveRecord("equipmentTypes", JSONObject().put("name", "Bomba").put("uoId", h.third.getString("id")))
         f.service.saveRecord("equipmentTags", JSONObject().put("tag", "BB-101").put("uoId", h.second.getString("id")).put("equipmentTypeId", t.getString("id")))
-        assertThrows(IllegalArgumentException::class.java) { f.service.saveRecord("equipmentTags", JSONObject().put("tag", "bb-101").put("uoId", h.third.getString("id")).put("equipmentTypeId", t2.getString("id"))) }
+        f.service.saveRecord("equipmentTags", JSONObject().put("tag", "bb-101").put("uoId", h.third.getString("id")).put("equipmentTypeId", t2.getString("id")))
+        assertThrows(IllegalArgumentException::class.java) { f.service.saveRecord("equipmentTags", JSONObject().put("tag", "bb-101").put("uoId", h.second.getString("id")).put("equipmentTypeId", t.getString("id"))) }
         assertThrows(IllegalArgumentException::class.java) { f.service.saveRecord("equipmentTags", JSONObject().put("tag", "BB-102").put("uoId", h.third.getString("id")).put("equipmentTypeId", t.getString("id"))) }
     }
 

@@ -216,60 +216,18 @@ class MainActivity : Activity() {
             insets
         }
         val header = row(root).apply { setPadding(dp(20), dp(12), dp(20), dp(10)) }
-        header.addView(GrimoireView(this), LinearLayout.LayoutParams(dp(54),dp(54)).apply { marginEnd=dp(8) })
+        button(header, "☰") { menu() }.apply { contentDescription="Abrir menu lateral"; tooltipText=contentDescription; layoutParams=LinearLayout.LayoutParams(dp(48),dp(48)) }
         val brand = column().apply { header.addView(this, LinearLayout.LayoutParams(0, -2, 1f)) }
-        label(brand, "Livro de Previsões", 21f, true).apply { tag="developer-entry"; setOnLongClickListener { fieldNotes.toggle(); true } }
+        label(brand, if(unificado) "Livro de turno" else "Livro de Previsões", 21f, true).apply { tag="developer-entry"; setOnLongClickListener { fieldNotes.toggle(); true } }
         label(brand, name("consoles", activeConsole, "Operação local"), 13f, true, true)
         val offline = TextView(this).apply { text = "● OFFLINE"; textSize = 11f; setTextColor(palette.focus); contentDescription = "Funciona offline" }
         header.addView(offline)
         val work = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; root.addView(this, LinearLayout.LayoutParams(-1, 0, 1f)) }
         val wide = resources.configuration.screenWidthDp >= 840
-        val navScroll = ScrollView(this)
-        work.addView(navScroll, LinearLayout.LayoutParams(dp(if (wide) 172 else 135), -1))
-        navScroll.visibility = if (panelExpanded ?: wide) View.VISIBLE else View.GONE
-        val nav = column(padding = 6)
-        navScroll.addView(nav)
-        destinations.forEach { (id, name) -> button(nav, name, screen == id) { navigate(id) } }
-        button(nav,"Mais"){menu()}
         val content = FrameLayout(this)
         work.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
         val scroll = ScrollView(this).apply { isFillViewport = true }
         content.addView(scroll, FrameLayout.LayoutParams(-1, -1))
-        val handle = FrameLayout(this).apply {
-            isFocusable = true
-            contentDescription = "Abrir ou recolher painel lateral"
-        }
-        val lip = object : View(this) {
-            val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.WHITE
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = dp(2).toFloat()
-                strokeCap = android.graphics.Paint.Cap.ROUND
-                strokeJoin = android.graphics.Paint.Join.ROUND
-            }
-            override fun onDraw(canvas: android.graphics.Canvas) {
-                val direction = if (navScroll.visibility == View.VISIBLE) -1 else 1
-                val x = width * .47f
-                val y = height / 2f
-                val delta = dp(2).toFloat() * direction
-                val arrow = android.graphics.Path().apply {
-                    moveTo(x-delta, y-dp(4)); lineTo(x+delta, y); lineTo(x-delta, y+dp(4))
-                }
-                canvas.drawPath(arrow, stroke)
-            }
-        }
-        val radius = dp(9).toFloat()
-        lip.background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(android.graphics.Color.rgb(32, 104, 191))
-            cornerRadii = floatArrayOf(0f,0f,radius,radius,radius,radius,0f,0f)
-        }
-        handle.addView(lip, FrameLayout.LayoutParams(dp(16),dp(44),Gravity.START or Gravity.CENTER_VERTICAL))
-        content.addView(handle, FrameLayout.LayoutParams(dp(44),dp(52),Gravity.START or Gravity.CENTER_VERTICAL))
-        handle.setOnClickListener {
-            panelExpanded = navScroll.visibility != View.VISIBLE
-            navScroll.visibility = if(panelExpanded == true) View.VISIBLE else View.GONE
-            lip.invalidate()
-        }
         val outer = column(padding = if (wide) 28 else 18)
         scroll.addView(outer)
         page = column()
@@ -296,10 +254,6 @@ class MainActivity : Activity() {
                     val expanded = r-l >= dp(840)
                     val short = b-t < dp(460)
                     bottom.visibility = if (expanded) View.GONE else View.VISIBLE
-                    navScroll.visibility = if (panelExpanded ?: expanded) View.VISIBLE else View.GONE
-                    lip.invalidate()
-                    val railWidth = dp(if(expanded) 172 else 135)
-                    if(navScroll.layoutParams.width != railWidth) navScroll.layoutParams = navScroll.layoutParams.apply { width = railWidth }
                     val pad = dp(if(expanded) 24 else if(short) 8 else 12)
                     outer.setPadding(pad,pad,pad,pad)
                     header.setPadding(dp(12),dp(if(short) 2 else 8),dp(12),dp(if(short) 2 else 8))
@@ -307,7 +261,7 @@ class MainActivity : Activity() {
             }
             listOf("dashboard" to "Painel", "summary" to "Resumo", "new" to "Nova", "pending" to "Pendentes", "more" to "Mais").forEach { (id, title) ->
                 val b = Button(this).apply {
-                    text = if (screen == id) "• $title" else title; textSize = 12f; isAllCaps = false; minHeight = dp(52)
+                    contentDescription = title; tooltipText = title; text = mapOf("dashboard" to "▦", "summary" to "▤", "new" to "＋", "pending" to "◷", "more" to "☰")[id]; textSize = 22f; isAllCaps = false; minHeight = dp(52)
                     setPadding(dp(2), dp(6), dp(2), dp(6)); background = shape(if (screen == id) palette.primary else palette.surface, 8)
                     setTextColor(if (screen == id) palette.onPrimary else palette.text)
                     setOnClickListener { if (id == "more") menu() else safe { navigate(id) } }
@@ -325,10 +279,55 @@ class MainActivity : Activity() {
         }
         root.requestApplyInsets()
     }
+    private val unificado get() = packageName == "br.com.livrodeprevisoes.tabela"
     fun menu() {
-        AlertDialog.Builder(this).setTitle("Áreas de trabalho").setItems(destinations.map { it.second }.toTypedArray()) { _, which ->
-            safe { navigate(destinations[which].first) }
-        }.show()
+        val drawer = android.app.Dialog(this)
+        val layout = column(padding = 12)
+        layout.setBackgroundColor(palette.app)
+        label(layout, "Funções", 22f, true)
+        val query = EditText(this).apply {
+            hint = "Buscar função"; isSingleLine = true
+            setTextColor(palette.text); setHintTextColor(palette.muted)
+        }
+        layout.addView(query)
+        val scroll = ScrollView(this)
+        layout.addView(scroll)
+        val items = column()
+        scroll.addView(items)
+        val routes = destinations + if (unificado) listOf(
+            "turno:Escala" to "Escala", "turno:Hoje" to "Jornada de hoje",
+            "turno:Grupos" to "Grupos de turno", "turno:Registros" to "Registros de frequência",
+            "turno:absence" to "Ausências", "turno:swap" to "Permutas", "turno:use" to "Banco de horas",
+            "turno:period" to "Período aquisitivo", "turno:vacation" to "Férias", "turno:history" to "Histórico de jornada",
+            "turno:Resumo" to "Resumo mensal · C04", "turno:settings" to "Configurações de jornada · GPS e alarmes"
+        ) else emptyList()
+        fun normal(value: String) = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase()
+        fun listRoutes(text: String) {
+            items.removeAllViews()
+            for ((key,title) in routes.filter { normal(it.second).contains(normal(text.trim())) }) {
+                button(items,title,screen==key) {
+                    drawer.dismiss()
+                    if (key.startsWith("turno:")) startActivity(Intent().setClassName(this,"br.com.controleturno.MainActivity")
+                        .putExtra("pagina",key.substringAfter(':')))
+                    else navigate(key)
+                }
+            }
+            if(items.childCount==0) label(items,"Nenhuma função encontrada.",14f)
+        }
+        query.addTextChangedListener(object: android.text.TextWatcher {
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int) {}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) { listRoutes(s.toString()) }
+            override fun afterTextChanged(s:android.text.Editable?) {}
+        })
+        listRoutes("")
+        drawer.setContentView(layout)
+        drawer.window?.apply {
+            setGravity(Gravity.START)
+            setLayout(minOf(dp(340),resources.displayMetrics.widthPixels-dp(24)), -1)
+            setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        }
+        drawer.show()
     }
     fun name(storeName: String, id: String, fallback: String = "—") = renderNames[storeName]?.get(id) ?: fallback
     fun hierarchy(e: JSONObject) = listOf(name("consoles", e.optString("consoleId")), name("pipelines", e.optString("pipelineId")), name("operationalUnits", e.optString("uoId")), name("equipmentTypes", e.optString("equipmentTypeId"), "Geral da UO"), name("equipmentTags", e.optString("tagId"), "Sem TAG")).joinToString(" / ")
